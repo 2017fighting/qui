@@ -29,6 +29,7 @@ Repo rules for AI agents working on qui.
 - Before you act on a Dependabot alert, or edit the Docker, compose, or release files, read `docs/agents/maintenance.md`.
 - To read a `bin.getqui.com` link in a pull request, a Paste (`/p/`) or an Evidence (`/e/`), run `brrbin fetch <link>`. `docs/agents/issue-tracker.md` describes the sign-in and the files that the command writes.
 - Issue tracker: bug reports and feature requests are GitHub Discussions; a confirmed bug becomes a linked issue. This clone is a fork, so skills publish to its own issues. See `docs/agents/issue-tracker.md`.
+- Tags: a `v*` tag here is the fork sync's Mark at the fork's head, not the upstream release. Print what one points at (`git rev-parse <tag>^{commit}`) before using it as a baseline; keep upstream tags apart with `git fetch upstream '+refs/tags/*:refs/upstream-tags/*'`.
 - Triage: labels equal the six role names in `docs/agents/triage-labels.md`. Both the workflow and a local `/triage` session obey `docs/agents/triage.md`; its outcomes override the skill's own outcomes.
 - Before you triage a Problem report from brrbin, read `docs/agents/reports.md`.
 

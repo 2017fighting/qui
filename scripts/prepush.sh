@@ -26,6 +26,34 @@ failed() {
 	exit 1
 }
 
+# A file that exists here but that no commit can see passes every step below
+# and is still missing from the pushed tree; a global ignore rule (an editor's,
+# a language template's) hides one this way. Build output and machine-local
+# dotfiles are not strays.
+stray_ignored() {
+	git -c core.quotePath=false status --ignored --porcelain | sed -n 's/^!! //p' | while read -r path; do
+		path=${path%/}
+		case "$path" in
+		*/node_modules | */node_modules/* | */dist | */dist/* | */coverage | */coverage/* \
+			| */target | */target/* | */__pycache__ | */__pycache__/* | bin | bin/* | .venv | .venv/*) continue ;;
+		esac
+		case "${path##*/}" in
+		.*) continue ;;
+		esac
+		case "$path" in
+		*.tsbuildinfo) continue ;;
+		esac
+		printf '%s\n' "$path"
+	done
+}
+
+strays=$(stray_ignored)
+if [ -n "$strays" ]; then
+	printf 'prepush: these paths exist here but no commit can see them (an ignore rule hides them):\n' >&2
+	printf '%s\n' "$strays" | sed 's/^/  /' >&2
+	failed "stray ignored files"
+fi
+
 tree_state() {
 	{ git status --porcelain --untracked-files=all; git diff HEAD --binary; git ls-files --others --exclude-standard | git hash-object --stdin-paths; } | git hash-object --stdin
 }
@@ -155,4 +183,39 @@ if [ -n "$go" ]; then
 	step test-changed-go-packages test_changed_go_packages
 fi
 step test-frontend-changed make test-frontend-changed
+
+# Every step above ran on this checkout. A file that is here and missing from
+# the commit passes them all, so the last step builds and typechecks the tree
+# the commit carries, the way CI checks it out.
+committed_tree() {
+	tmp=$(mktemp -d) || return 1
+	if ! git archive HEAD | tar -x -C "$tmp"; then
+		rm -rf "$tmp"
+		failed "committed-tree archive"
+	fi
+	status=0
+	if [ -n "$go" ]; then
+		if ! (cd "$tmp" && go build ./...) ; then
+			echo "prepush: the committed tree does not build. A file of this checkout is missing from the commit (see the stray check above)." >&2
+			status=1
+		fi
+	fi
+	if [ -n "$web" ]; then
+		if [ ! -d web/node_modules ]; then
+			echo "prepush: no web/node_modules, so the committed tree is not typechecked. Run pnpm install in web/." >&2
+		else
+			ln -s "$PWD/web/node_modules" "$tmp/web/node_modules"
+			if ! (cd "$tmp/web" && node node_modules/typescript/bin/tsc -b) ; then
+				echo "prepush: the committed tree does not typecheck. A file of this checkout is missing from the commit (see the stray check above)." >&2
+				status=1
+			fi
+		fi
+	fi
+	rm -rf "$tmp"
+	return $status
+}
+
+if [ -n "$go" ] || [ -n "$web" ]; then
+	step committed-tree committed_tree
+fi
 echo "prepush: passed. Before the final report, also run: make build"
