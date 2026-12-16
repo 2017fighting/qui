@@ -40,22 +40,38 @@ type EvalContext struct {
 	hidesHashOrder bool
 	torrentsByHash map[string]*qbt.Torrent
 	hardlinkIndex  *HardlinkIndex
-	crossSeeds     *crossSeedGroups
-	moveChecks     map[moveCheckKey]checkedMove
 
-	trackers                   qbittorrent.TrackerLookup
-	health                     verdict.Reader
-	waited                     verdict.Waited
-	HardlinkScopeByHash        map[string]string
-	HardlinkCrossScopeByHash   map[string]string
-	HasMissingFilesByHash      map[string]bool
-	HasSkippedFilesByHash      map[string]bool
-	InstanceCanRead            bool
+	crossSeeds *crossSeedGroups
+
+	moveChecks map[moveCheckKey]checkedMove
+
+	trackers           qbittorrent.TrackerLookup
+	health             verdict.Reader
+	waited             verdict.Waited
+	nestedPathExcluded map[string]struct{}
+
+	TrackerHealth *qbittorrent.TrackerHealthSnapshot
+
+	HardlinkScopeByHash map[string]string
+
+	HardlinkCrossScopeByHash map[string]string
+
+	HasMissingFilesByHash map[string]bool
+
+	HasSkippedFilesByHash map[string]bool
+	TorrentFilesByHash    map[string]qbt.TorrentFiles
+
+	InstanceCanRead bool
+
 	InstanceHasTrustedIdentity bool
-	freeSpaceLedgers           map[int]*freeSpaceLedger
-	activeFreeSpace            *freeSpaceLedger
-	CrossSeedFilesByHash       map[string]qbt.TorrentFiles
-	HardlinkSignatureByHash    map[string]string
+
+	freeSpaceLedgers map[int]*freeSpaceLedger
+
+	activeFreeSpace *freeSpaceLedger
+
+	CrossSeedFilesByHash map[string]qbt.TorrentFiles
+
+	HardlinkSignatureByHash map[string]string
 
 	CategoryIndex map[string]map[string]map[string]struct{}
 
@@ -65,18 +81,26 @@ type EvalContext struct {
 
 	NowUnix int64
 
-	CrossInstanceHashSet        map[string]struct{}
+	CrossInstanceHashSet map[string]struct{}
+
 	CrossInstanceSeedingHashSet map[string]struct{}
 
-	SameInstanceCrossSeedHashSet        map[string]struct{}
+	SameInstanceCrossSeedHashSet map[string]struct{}
+
 	SameInstanceCrossSeedSeedingHashSet map[string]struct{}
-	SameInstanceCrossSeedTagsByHash     map[string][]string
-	SameInstanceContentByHash           map[string][]string
-	SameInstanceCrossSeedUnknown        map[string]struct{}
-	CrossInstanceUnknown                map[string]struct{}
-	CrossInstanceSharedHashSet          map[string]struct{}
-	CrossInstanceSharedUnknown          map[string]struct{}
-	OfflineLocalInstances               []string
+
+	SameInstanceCrossSeedTagsByHash map[string][]string
+
+	SameInstanceContentByHash map[string][]string
+
+	SameInstanceCrossSeedUnknown map[string]struct{}
+	CrossInstanceUnknown         map[string]struct{}
+
+	CrossInstanceSharedHashSet map[string]struct{}
+	CrossInstanceSharedUnknown map[string]struct{}
+	OfflineLocalInstances      []string
+
+	SeasonPackSet map[string]struct{}
 
 	seasonPacks            seasonStatuses
 	seasonPacksAnyInstance seasonStatuses
@@ -91,7 +115,8 @@ type EvalContext struct {
 
 	activeGroupIndex *groupIndex
 
-	groupIndexCache           map[int]map[string]*groupIndex
+	groupIndexCache map[int]map[string]*groupIndex
+
 	groupConditionUsageByRule map[int]groupingConditionUsage
 }
 
@@ -212,6 +237,7 @@ func existsInCategory(torrentHash, torrentName, targetCategory string, ctx *Eval
 	}
 
 	catKey := normalizeLowerTrim(targetCategory)
+
 	if targetCategory != "" && catKey == "" {
 		return false
 	}
@@ -262,6 +288,7 @@ func containsInCategory(torrentHash, torrentName, targetCategory string, ctx *Ev
 	}
 
 	catKey := normalizeLowerTrim(targetCategory)
+
 	if targetCategory != "" && catKey == "" {
 		return false
 	}
@@ -396,6 +423,7 @@ func evaluateLeaf(cond *RuleCondition, torrent qbt.Torrent, ctx *EvalContext) bo
 	case models.FieldInstance:
 		return instanceMatches(cond, ctx.instanceKey)
 	case FieldName:
+
 		if cond.Operator == OperatorExistsIn {
 			return existsInCategory(torrent.Hash, torrent.Name, cond.Value, ctx)
 		}
@@ -442,6 +470,7 @@ func evaluateLeaf(cond *RuleCondition, torrent qbt.Torrent, ctx *EvalContext) bo
 	case FieldRlsGroup:
 		return compareString(torrentRlsGroup(torrent, ctx), cond)
 	case FieldRlsYear:
+
 		return compareRlsYearIfSet(torrentRlsYear(torrent, ctx), cond)
 	case FieldState:
 		return compareState(torrent, cond, ctx)
@@ -515,6 +544,7 @@ func evaluateLeaf(cond *RuleCondition, torrent qbt.Torrent, ctx *EvalContext) bo
 	case FieldMaxRatio:
 		return compareFloat64(torrent.MaxRatio, cond)
 	case FieldUploadedOverSize:
+
 		if torrent.TotalSize == 0 {
 			return false
 		}
@@ -621,6 +651,7 @@ func evaluateLeaf(cond *RuleCondition, torrent qbt.Torrent, ctx *EvalContext) bo
 		return compareBool(evalContextHasHash(ctx, torrent.Hash, func(ctx *EvalContext) map[string]struct{} { return ctx.SameInstanceCrossSeedSeedingHashSet }), cond)
 
 	case FieldCrossSeedTags:
+
 		parts := make([]string, 0, 2)
 		if torrent.Tags != "" {
 			parts = append(parts, torrent.Tags)
@@ -660,6 +691,7 @@ func compareState(torrent qbt.Torrent, cond *RuleCondition, ctx *EvalContext) bo
 	case OperatorNotEqual:
 		return !matches
 	default:
+
 		return compareString(string(torrent.State), cond)
 	}
 }
@@ -877,6 +909,7 @@ func compareTrackerMessage(message string, cond *RuleCondition) bool {
 
 func trackerCandidates(trackerURL string, ctx *EvalContext) []string {
 	raw := strings.TrimSpace(trackerURL)
+
 	if qbittorrent.IsPseudoTrackerLabel(raw) {
 		return nil
 	}
@@ -931,6 +964,7 @@ func compareStringCandidates(candidates []string, cond *RuleCondition) bool {
 		if cond.Operator == OperatorNotContains || cond.Operator == OperatorNotEqual {
 			return !anyMatch
 		}
+
 		return anyMatch
 	}
 

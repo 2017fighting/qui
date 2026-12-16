@@ -407,6 +407,7 @@ By default, qui processes matched torrents oldest first. Set the **Torrent Prior
 | **Default**| Standard oldest-first priority. |
 | **Simple** | Prioritize by one numeric, duration, or string field (for example `Size`, `Added Age`, `Name`) in ascending or descending order. |
 | **Score** | Rule-based priority. qui scores torrents with custom rules and sorts them by total score, ascending or descending. |
+| **Keys** | Rank by an ordered chain of keys. Each key has its own direction and can be switched off. |
 
 ### Score-based priority
 
@@ -419,6 +420,14 @@ Available score rule types:
 In a Global workflow, a **Conditional** score rule can also test **Instance** to give torrents different priority scores on different instances.
 
 qui processes torrents by their final score. The **Live impact preview** shows the computed scores.
+
+### Key-based priority
+
+Key-based priority ranks torrents by an ordered chain of keys. The first key decides, the next key breaks its ties, and so on. Each key names a condition field and carries its own direction, so one chain can mix ascending and descending keys.
+
+Reorder a key with the up and down buttons, switch a key off with its toggle, and pick `Asc` or `Desc` per key. A disabled key never changes the order. When every key ties, qui falls back to the torrent hash, so the same input always gives the same order.
+
+The keys use the same field vocabulary as the query builder, plus `Group Size` and `Private`.
 
 ## Tracker matching
 
@@ -630,6 +639,7 @@ When a torrent matches the rule, qui finds other torrents that point to the same
 - **Safe expansion**: If qui cannot determine that another torrent uses the same files, qui does not include it in the deletion.
 - **File lists decide, not paths**: qui includes a candidate only when at least 90% of the smaller torrent's bytes use the same file locations. A torrent that shares only the folder, such as a pack with a top folder named `Season 2`, keeps its files and stays in the client. If overlap is above zero but below 90%, qui skips the entire deletion group.
 - **Safety-first**: If the file check cannot complete for any reason, qui skips the entire group to prevent broken torrents.
+- **Nested Content Paths**: qui skips a group when another torrent's Content Path nests with it, in either direction: a single-file torrent at `/data/Pack/extra.mkv` inside a pack at `/data/Pack`, or a pack at `/data/Pack` around a single file at `/data/Pack/extra.mkv`. The two paths land in different groups, so the file check never compares them, and a delete with files would remove files the other torrent needs. Nested means one path is a strict ancestor of the other on path-segment boundaries, so `/data/Pack` does not nest with `/data/Package`.
 - **Preview**: The delete preview shows all torrents that qui deletes in simulation, with cross-seeds marked.
 
 **Include hardlinked copies:**
@@ -759,6 +769,32 @@ Neither variable ends with a separator, so write `{{.CategorySavePath}}/done`. S
 
 If the torrent's category no longer exists in qBittorrent, a template that uses `.CategorySavePath` can't resolve, and qui skips the move or export for that torrent. `.DefaultSavePath` doesn't depend on the category, so a template that uses only `.DefaultSavePath` still resolves.
 
+### Skip small files
+
+Set every file under a size threshold to **Do not download** (qBittorrent download priority 0). Use it on torrents whose extras — samples, screenshots, cover images — are smaller than the feature.
+
+| Field | Description |
+| --- | --- |
+| **Maximum file size** | Files under this size are set to "Do not download". Pick the unit, MiB or GiB. 1 MiB minimum, 500 MiB when you add the action |
+| **Condition Override** | Optional condition specific to this action |
+
+**Behavior:**
+
+- Only files under the threshold that are still wanted change. A file that is already set to "Do not download" is left alone, and qui sends no request for it.
+- The files stay in the torrent's file list. qui does not delete them, and a file that is already downloaded keeps its data on disk.
+- A torrent whose **every** file is under the threshold is left untouched, because skipping all of them would leave it with nothing to download.
+- A torrent without metadata has no file list yet, so the action waits for a later run.
+- File priorities need Web API 2.2.0 or newer. On an older qBittorrent the pass records a failure in the activity feed, and the rule's form shows a warning.
+- qui records one activity row per pass, with the number of torrents and files it changed. A dry-run lists the files per torrent and changes nothing.
+
+:::note
+A skipped file counts as missing for the **Has missing files** condition, because qBittorrent does not record who unchecked a file, and qui does not track it either. Use **Has skipped files** to read the intent. The reason is in [ADR 0129](https://github.com/autobrr/qui/blob/develop/docs/adr/0129-a-skipped-file-still-counts-as-missing.md).
+:::
+
+:::note
+An [exported](#export-to-instance) torrent is added to the target instance with every file wanted, so the target downloads the small files in full.
+:::
+
 ### Auto management
 
 Enable or disable qBittorrent's Automatic Torrent Management (AutoTMM) on matching torrents.
@@ -855,6 +891,7 @@ The action assumes the data already exists on the target (moved with rclone, Qui
 - The other three combinations of Paused and Skip checking send no recheck.
 - qui does **not** export cross-seed group members. To export a group, chain the action with Category/Tag actions that use group expansion.
 - qui logs activity with the rule name, torrent details, target instance, and success or failure status.
+- A [Skip small files](#skip-small-files) action in the same rule does not reach the target: the export adds the torrent with every file wanted.
 - Dry-run shows what qui exports in simulation, without a transfer.
 
 :::note
@@ -1330,6 +1367,7 @@ The preview expands and shows cross-seeds only in `Remove with files (include cr
 
 - Two torrents are candidates when they have the same Content Path, or when one Content Path is inside the folder of the other torrent. They are also candidates when they have the same Save Path and one torrent has no subfolder. qui then compares their resolved file paths and sizes.
 - qui does not treat torrents in the same directory that use different files as cross-seeds. qui removes their files.
+- If another torrent's Content Path nests with the group's Content Path (see **Nested Content Paths** above), qui keeps the files.
 - If torrents share files or the file comparison cannot complete, qui keeps the files.
 - When one run removes every torrent that shares the files, qui keeps the files because each torrent still sees the others in the list from the start of the run. Use [orphan scan](./orphan-scan.md) to remove the leftover files.
 - Only torrents whose files qui removes contribute to the free-space projection.

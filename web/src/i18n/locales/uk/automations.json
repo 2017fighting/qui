@@ -7,6 +7,7 @@
     "workflows": "Робочі процеси",
     "reannounce": "Повторно оголосити",
     "orphanScan": "Орфанне сканування",
+    "deletePlan": "План видалення",
     "activeWorkflows_one": "{{count}} увімкнений",
     "activeWorkflows_few": "{{count}} увімкнені",
     "activeWorkflows_many": "{{count}} увімкнених",

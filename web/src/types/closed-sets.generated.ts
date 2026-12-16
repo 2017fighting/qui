@@ -10,6 +10,7 @@ export const ACTIVITY_EVENT_KIND_VALUES = [
   "backup.run",
   "dirscan.run",
   "orphanscan.run",
+  "deleteplan.run",
   "discscan.run",
   "crossseed.status",
   "crossseed.search",
@@ -43,6 +44,8 @@ export const AUTOMATION_ACTIVITY_ACTION_VALUES = [
   "moved",
   "auto_managed",
   "external_program",
+  "skipped_small_files",
+  "skip_small_files_failed",
   "exported_to_instance",
   "dry_run_no_match",
   "rule_skipped",
@@ -254,6 +257,7 @@ export type SortDirection = (typeof SORT_DIRECTION_VALUES)[number]
 export const SORTING_TYPE_VALUES = [
   "simple",
   "score",
+  "keys",
 ] as const
 export type SortingType = (typeof SORTING_TYPE_VALUES)[number]
 
@@ -290,6 +294,7 @@ export const ACTION_RUN_ORDER = [
   "tag",
   "category",
   "move",
+  "skipSmallFiles",
   "externalProgram",
   "exportToInstance",
   "delete",

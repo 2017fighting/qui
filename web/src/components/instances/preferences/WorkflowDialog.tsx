@@ -82,6 +82,7 @@ import type {
   RegexValidationError,
   RuleCondition,
   ScoreRule,
+  KeyRule,
   ConditionField,
   ContentLayout,
   DeleteMode,
@@ -97,7 +98,7 @@ import type {
   TagMode
 } from "@/types"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, Folder, Info, Loader2, Plus, X } from "lucide-react"
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ExternalLink, Folder, Info, Loader2, Plus, X } from "lucide-react"
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal, flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
@@ -144,6 +145,21 @@ const CONTENT_LAYOUT_OPTIONS = [
 
 const CONTENT_LAYOUT_VALUES = CONTENT_LAYOUT_OPTIONS.map(o => o.value)
 
+type SkipSmallFilesUnit = "MiB" | "GiB"
+
+const SIZE_UNIT_VALUES: SkipSmallFilesUnit[] = ["MiB", "GiB"]
+
+const SIZE_UNIT_BYTES: Record<SkipSmallFilesUnit, number> = {
+  MiB: 1024 * 1024,
+  GiB: 1024 * 1024 * 1024,
+}
+
+const MIB = SIZE_UNIT_BYTES.MiB
+const GIB = SIZE_UNIT_BYTES.GiB
+const MIN_SKIP_SMALL_FILES_BYTES = MIB
+const DEFAULT_SKIP_SMALL_FILES_BYTES = 500 * MIB
+const DEFAULT_SKIP_SMALL_FILES_SIZE = 500
+
 const COMBINABLE_ACTIONS: ActionType[] = ACTION_RUN_ORDER.filter(action => action !== "delete")
 
 const GLOBAL_COMBINABLE_ACTIONS: ActionType[] = COMBINABLE_ACTIONS.filter(action => action !== "exportToInstance" && action !== "transferToInstance")
@@ -167,6 +183,8 @@ const DRY_RUN_ACTION_LABEL_KEYS: Record<AutomationActivity["action"], string> = 
   moved: "preferences.workflowDialog.dryRun.actions.moved",
   external_program: "preferences.workflowDialog.dryRun.actions.externalProgram",
   exported_to_instance: "preferences.workflowDialog.dryRun.actions.exportedToInstance",
+  skipped_small_files: "preferences.workflowDialog.dryRun.actions.skippedSmallFiles",
+  skip_small_files_failed: "preferences.workflowDialog.dryRun.actions.skipSmallFilesFailed",
   transferred_to_instance: "preferences.workflowDialog.dryRun.actions.transferredToInstance",
   dry_run_no_match: "preferences.workflowDialog.dryRun.actions.noMatches",
   delete_waiting: "preferences.workflowDialog.dryRun.actions.deleteWaiting",
@@ -230,6 +248,13 @@ function formatDryRunEventSummary(
       const moved = sumDetailsRecord(details?.paths)
       return t("preferences.workflowDialog.dryRun.summary.moved", { count: moved })
     }
+    case "skipped_small_files": {
+      const torrents = typeof details?.count === "number" ? details.count : 0
+      const files = typeof details?.files === "number" ? details.files : 0
+      const guarded = typeof details?.guarded === "number" ? details.guarded : 0
+      if (torrents === 0 && guarded > 0) return t("preferences.workflowDialog.dryRun.summary.skippedSmallFilesAllBelow", { count: guarded })
+      return t("preferences.workflowDialog.dryRun.summary.skippedSmallFiles", { count: torrents, files })
+    }
     case "dry_run_no_match":
       return t("preferences.workflowDialog.dryRun.summary.noMatches")
     case "rule_skipped":
@@ -264,11 +289,24 @@ function getDisabledStateValues(capabilities: Capabilities, t: ReturnType<typeof
 const SIMPLE_SORT_DISABLED_FIELDS = Object.keys(CONDITION_FIELDS)
   .filter(field => !SORT_FIELDS.has(field as ConditionField))
 
+const KEY_FIELD_SET: ReadonlySet<string> = new Set<ConditionField>([
+  ...SORT_FIELDS,
+  "GROUP_SIZE",
+  "PRIVATE",
+])
+
+const KEY_DISABLED_FIELDS = Object.keys(CONDITION_FIELDS)
+  .filter(field => !KEY_FIELD_SET.has(field))
+
 const SCORE_MULTIPLIER_DISABLED_FIELDS = Object.keys(CONDITION_FIELDS)
   .filter(field => !SCORE_FIELDS.has(field as ConditionField))
 
 function isSupportedSimpleSortField(field: string): field is ConditionField {
   return SORT_FIELDS.has(field as ConditionField)
+}
+
+function isSupportedKeyField(field: string): field is ConditionField {
+  return KEY_FIELD_SET.has(field)
 }
 
 function isSupportedScoreMultiplierField(field: string): field is ConditionField {
@@ -388,6 +426,28 @@ interface FormConditionalScoreRule {
   score: number | string
 }
 
+interface FormKeyRule {
+  id: number
+  field: ConditionField
+  enabled: boolean
+  direction: "ASC" | "DESC"
+}
+
+function updateKeyRule(keyRules: FormKeyRule[], index: number, patch: Partial<FormKeyRule>): FormKeyRule[] {
+  return keyRules.map((key, i) => (i === index ? { ...key, ...patch } : key))
+}
+
+function moveKeyRule(keyRules: FormKeyRule[], index: number, delta: number): FormKeyRule[] {
+  const target = index + delta
+  if (target < 0 || target >= keyRules.length) {
+    return keyRules
+  }
+  const next = [...keyRules]
+  const [moved] = next.splice(index, 1)
+  next.splice(target, 0, moved)
+  return next
+}
+
 interface FormScoreRule {
   id: number
   type: ScoreRuleType
@@ -475,6 +535,7 @@ type FormState = {
   simpleSortField: ConditionField
   sortDirection: SortDirection
   scoreRules: FormScoreRule[]
+  keyRules: FormKeyRule[]
   exprMovePath: string
   exprMoveBlockIfCrossSeed: boolean
   exprMoveGroupId: string
@@ -488,6 +549,9 @@ type FormState = {
   exprExportPaused: boolean
   exprExportSkipChecking: boolean
   exprExportContentLayout: "" | ContentLayout
+  skipSmallFilesEnabled: boolean
+  exprSkipSmallFilesSize?: number
+  exprSkipSmallFilesUnit: SkipSmallFilesUnit
   transferToInstanceEnabled: boolean
   exprTransfer: TransferFormValue
 }
@@ -546,6 +610,7 @@ const emptyFormState: FormState = {
   simpleSortField: "ADDED_ON",
   sortDirection: "ASC",
   scoreRules: [],
+  keyRules: [],
   exprMovePath: "",
   exprMoveBlockIfCrossSeed: false,
   exprMoveGroupId: "",
@@ -559,6 +624,9 @@ const emptyFormState: FormState = {
   exprExportPaused: false,
   exprExportSkipChecking: true,
   exprExportContentLayout: "",
+  skipSmallFilesEnabled: false,
+  exprSkipSmallFilesSize: DEFAULT_SKIP_SMALL_FILES_SIZE,
+  exprSkipSmallFilesUnit: "MiB",
   transferToInstanceEnabled: false,
   exprTransfer: emptyTransferForm,
 }
@@ -615,6 +683,19 @@ type ShareLimitHydration = {
   value?: number
 }
 
+type SkipSmallFilesSizeHydration = {
+  size: number
+  unit: SkipSmallFilesUnit
+}
+
+function hydrateSkipSmallFilesSize(maxSizeBytes: number | undefined): SkipSmallFilesSizeHydration {
+  const bytes = maxSizeBytes ?? DEFAULT_SKIP_SMALL_FILES_BYTES
+  if (bytes >= GIB && bytes % GIB === 0) {
+    return { size: bytes / GIB, unit: "GiB" }
+  }
+  return { size: bytes / MIB, unit: "MiB" }
+}
+
 function hydrateShareLimit(storedValue: number | undefined): ShareLimitHydration {
   if (storedValue === undefined) return { mode: "no_change" }
   if (storedValue === -2) return { mode: "global" }
@@ -644,6 +725,10 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
   const scoreMultiplierDisabledFields = useMemo(() => {
     const reason = t("preferences.workflowDialog.priority.notSupportedForScoreMultiplier")
     return SCORE_MULTIPLIER_DISABLED_FIELDS.map(field => ({ field, reason }))
+  }, [t])
+  const keyDisabledFields = useMemo(() => {
+    const reason = t("preferences.workflowDialog.priority.notSupportedForKey")
+    return KEY_DISABLED_FIELDS.map(field => ({ field, reason }))
   }, [t])
   const mixedActionConditions = useMemo(() => rule != null && hasMixedActionConditions(rule), [rule])
   const loadedForm = useRef<FormState | null>(null)
@@ -988,6 +1073,9 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
         let categoryEnabled = false
         let moveEnabled = false
         let externalProgramEnabled = false
+        let skipSmallFilesEnabled = false
+        let exprSkipSmallFilesSize: number | undefined = DEFAULT_SKIP_SMALL_FILES_SIZE
+        let exprSkipSmallFilesUnit: SkipSmallFilesUnit = "MiB"
         let exprUploadMode: SpeedLimitMode = "no_change"
         let exprUploadValue: number | undefined
         let exprDownloadMode: SpeedLimitMode = "no_change"
@@ -1012,6 +1100,7 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
         let simpleSortField: ConditionField = "ADDED_ON"
         let sortDirection: SortDirection = "ASC"
         let scoreRules: FormScoreRule[] = []
+        let keyRules: FormKeyRule[] = []
         let exprMovePath = ""
         let exprMoveBlockIfCrossSeed = false
         let exprExternalProgramId: number | null = null
@@ -1050,6 +1139,10 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
               }
               return []
             })
+          } else if (rule.sortingConfig.type === "keys") {
+            sortingType = "keys"
+            if (rule.sortingConfig.direction) sortDirection = rule.sortingConfig.direction
+            keyRules = (rule.sortingConfig.keys || []).map(key => ({ id: ++ruleIdCounter, ...key }))
           }
         }
 
@@ -1180,6 +1273,13 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
           }
         }
 
+        if (conditions?.skipSmallFiles?.enabled) {
+          skipSmallFilesEnabled = true
+          const hydrated = hydrateSkipSmallFilesSize(conditions.skipSmallFiles.maxSizeBytes)
+          exprSkipSmallFilesSize = hydrated.size
+          exprSkipSmallFilesUnit = hydrated.unit
+        }
+
         const newState: FormState = {
           instanceSelection: rule.instanceSelection,
           name: rule.name,
@@ -1238,6 +1338,7 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
           simpleSortField,
           sortDirection,
           scoreRules,
+          keyRules,
           exprMoveGroupId,
           exprMoveAtomic,
           exprExternalProgramId,
@@ -1249,6 +1350,9 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
           exprExportPaused,
           exprExportSkipChecking,
           exprExportContentLayout,
+          skipSmallFilesEnabled,
+          exprSkipSmallFilesSize,
+          exprSkipSmallFilesUnit,
           transferToInstanceEnabled,
           exprTransfer,
         }
@@ -1410,6 +1514,16 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
     }
     return true
   }, [failField, t])
+
+  const validateSkipSmallFilesSize = useCallback((state: FormState): boolean => {
+    if (!state.skipSmallFilesEnabled) return true
+    const size = state.exprSkipSmallFilesSize
+    if (size === undefined || !Number.isFinite(size) || size * SIZE_UNIT_BYTES[state.exprSkipSmallFilesUnit] < MIN_SKIP_SMALL_FILES_BYTES) {
+      toast.error(t("preferences.workflowDialog.toast.setSkipSmallFilesSize"))
+      return false
+    }
+    return true
+  }, [t])
 
   const hasValidFreeSpaceSourceForLivePreview = useCallback((state: FormState): boolean => {
     const usesFreeSpace = formUsesFreeSpace(state)
@@ -1611,6 +1725,18 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
       }
     }
 
+    if (input.skipSmallFilesEnabled) {
+      const size = input.exprSkipSmallFilesSize
+      if (size === undefined || !Number.isFinite(size) || size * SIZE_UNIT_BYTES[input.exprSkipSmallFilesUnit] < MIN_SKIP_SMALL_FILES_BYTES) {
+        throw new Error("Skip small files requires a size of at least 1 MiB")
+      }
+      conditions.skipSmallFiles = {
+        enabled: true,
+        maxSizeBytes: Math.round(size * SIZE_UNIT_BYTES[input.exprSkipSmallFilesUnit]),
+        condition: input.actionCondition ?? undefined,
+      }
+    }
+
     const freeSpaceSource = formFreeSpaceSource(input)
 
     let sortingConfig: SortingConfig | undefined
@@ -1652,6 +1778,21 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
             }
           }
           return []
+        }),
+      }
+    } else if (input.sortingType === "keys") {
+      if (input.keyRules.length === 0) {
+        throw new Error("Add at least one ranking key")
+      }
+      sortingConfig = {
+        schemaVersion: "1",
+        type: "keys",
+        direction: input.sortDirection ?? "ASC",
+        keys: input.keyRules.flatMap((key): KeyRule[] => {
+          if (!isSupportedKeyField(key.field)) {
+            throw new Error("Invalid ranking key: field is not supported")
+          }
+          return [{ field: key.field, enabled: key.enabled, direction: key.direction }]
         }),
       }
     }
@@ -1735,6 +1876,7 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
     formState.moveEnabled,
     formState.externalProgramEnabled,
     formState.exportToInstanceEnabled,
+    formState.skipSmallFilesEnabled,
     formState.transferToInstanceEnabled,
   ].filter(Boolean).length
 
@@ -1986,6 +2128,9 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
       failField("externalProgram", t("preferences.workflowDialog.toast.selectExternalProgram"), dryRunInput)
       return
     }
+    if (!validateSkipSmallFilesSize(dryRunInput)) {
+      return
+    }
     if (!validateExportTarget(dryRunInput)) {
       return
     }
@@ -2097,6 +2242,11 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
       return
     }
 
+    if (submitState.sortingType === "keys" && submitState.keyRules.length === 0) {
+      failField("scoring", t("preferences.workflowDialog.toast.addRankingKey"), submitState)
+      return
+    }
+
     if (submitState.sortingType === "score") {
       if (submitState.scoreRules.length === 0) {
         failField("scoring", t("preferences.workflowDialog.toast.addScoreRule"), submitState)
@@ -2161,6 +2311,9 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
       }
     }
     if (!validateExportTarget(submitState)) {
+      return
+    }
+    if (!validateSkipSmallFilesSize(submitState)) {
       return
     }
     if (submitState.deleteEnabled && !submitState.actionCondition) {
@@ -2868,6 +3021,7 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
                           moveEnabled: false,
                           externalProgramEnabled: false,
                           exportToInstanceEnabled: false,
+                          skipSmallFilesEnabled: false,
                           transferToInstanceEnabled: false,
                           enabled: !rule ? false : prev.enabled,
                         }))
@@ -3961,6 +4115,66 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
                     </div>
                   )}
 
+                  {formState.skipSmallFilesEnabled && (
+                    <div className="rounded-lg border p-3 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Label>{t("preferences.workflowDialog.actions.skipSmallFiles")}</Label>
+                        <Button
+                          type="button"
+                          aria-label={t("preferences.workflowDialog.removeItem", { name: t("preferences.workflowDialog.actions.skipSmallFiles") })}
+                          variant="ghost"
+                          size="icon"
+                          className="size-6"
+                          onClick={() => setFormState(prev => ({ ...prev, skipSmallFilesEnabled: false }))}
+                        >
+                          <X className="size-3.5" />
+                        </Button>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label size="sm" htmlFor="skip-small-files-size">
+                          {t("preferences.workflowDialog.skipSmallFiles.maxSize")}
+                          <FieldHelp>{t("preferences.workflowDialog.skipSmallFiles.description")}</FieldHelp>
+                        </Label>
+                        <div className="flex gap-2">
+                          <Input
+                            id="skip-small-files-size"
+                            type="number"
+                            min={0}
+                            step="any"
+                            inputMode="decimal"
+                            className="flex-1"
+                            value={formState.exprSkipSmallFilesSize ?? ""}
+                            onChange={(e) => {
+                              const raw = e.target.value
+                              setFormState(prev => ({ ...prev, exprSkipSmallFilesSize: raw === "" ? undefined : Number(raw) }))
+                            }}
+                          />
+                          <Select
+                            value={formState.exprSkipSmallFilesUnit}
+                            onValueChange={(value: SkipSmallFilesUnit) => setFormState(prev => ({ ...prev, exprSkipSmallFilesUnit: value }))}
+                          >
+                            <SelectTrigger className="w-[110px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {SIZE_UNIT_VALUES.map(unit => (
+                                <SelectItem key={unit} value={unit}>{unit}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {t("preferences.workflowDialog.skipSmallFiles.missingFilesNote")}
+                        </p>
+                        {capabilities && !capabilities.supportsFilePriority && (
+                          <p className="text-xs text-warning">
+                            {t("preferences.workflowDialog.skipSmallFiles.unsupported")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {formState.deleteEnabled && (
                     <div className="rounded-lg border border-destructive/50 p-3 space-y-3">
                       <div className="flex items-center justify-between">
@@ -4142,6 +4356,7 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
                         <SelectItem value="default">{t("preferences.workflowDialog.priority.types.default")}</SelectItem>
                         <SelectItem value="simple">{t("preferences.workflowDialog.priority.types.simple")}</SelectItem>
                         <SelectItem value="score">{t("preferences.workflowDialog.priority.types.score")}</SelectItem>
+                        <SelectItem value="keys">{t("preferences.workflowDialog.priority.types.keys")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -4348,7 +4563,92 @@ export function WorkflowDialog({ open, onOpenChange, scope, startInstanceId, rul
                       </div>
                     </div>
                   )}
-
+                  {formState.sortingType === "keys" && (
+                    <div className="space-y-2">
+                      <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("preferences.workflowDialog.priority.keys")}</h3>
+                      {formState.keyRules.map((key, idx) => (
+                        <div key={key.id} className="flex items-center gap-2 rounded-md border p-2">
+                          <Switch
+                            checked={key.enabled}
+                            onCheckedChange={(checked) => setFormState(prev => ({ ...prev, keyRules: updateKeyRule(prev.keyRules, idx, { enabled: checked }) }))}
+                            aria-label={t("preferences.workflowDialog.priority.enableKey")}
+                          />
+                          <FieldCombobox
+                            value={key.field}
+                            onChange={(val) => {
+                              if (!isSupportedKeyField(val)) return
+                              setFormState(prev => ({ ...prev, keyRules: updateKeyRule(prev.keyRules, idx, { field: val }) }))
+                            }}
+                            disabledFields={keyDisabledFields}
+                          />
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant={key.direction === "ASC" ? "secondary" : "ghost"}
+                              size="sm"
+                              onClick={() => setFormState(prev => ({ ...prev, keyRules: updateKeyRule(prev.keyRules, idx, { direction: "ASC" }) }))}
+                            >
+                              <ArrowUp className="size-3.5 mr-1" />
+                              {t("preferences.workflowDialog.priority.asc")}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={key.direction === "DESC" ? "secondary" : "ghost"}
+                              size="sm"
+                              onClick={() => setFormState(prev => ({ ...prev, keyRules: updateKeyRule(prev.keyRules, idx, { direction: "DESC" }) }))}
+                            >
+                              <ArrowDown className="size-3.5 mr-1" />
+                              {t("preferences.workflowDialog.priority.desc")}
+                            </Button>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            disabled={idx === 0}
+                            aria-label={t("preferences.workflowDialog.priority.moveKeyUp")}
+                            onClick={() => setFormState(prev => ({ ...prev, keyRules: moveKeyRule(prev.keyRules, idx, -1) }))}
+                          >
+                            <ChevronUp className="size-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            disabled={idx === formState.keyRules.length - 1}
+                            aria-label={t("preferences.workflowDialog.priority.moveKeyDown")}
+                            onClick={() => setFormState(prev => ({ ...prev, keyRules: moveKeyRule(prev.keyRules, idx, 1) }))}
+                          >
+                            <ChevronDown className="size-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 ml-auto"
+                            aria-label={t("preferences.workflowDialog.priority.removeKey")}
+                            onClick={() => setFormState(prev => ({ ...prev, keyRules: prev.keyRules.filter((_, i) => i !== idx) }))}
+                          >
+                            <X className="size-4" />
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setFormState(prev => ({
+                          ...prev,
+                          keyRules: [...prev.keyRules, { id: ++ruleIdCounter, field: "SIZE", enabled: true, direction: "ASC" }],
+                        }))}
+                      >
+                        <Plus className="size-3.5 mr-1" />
+                        {t("preferences.workflowDialog.priority.addKey")}
+                      </Button>
+                    </div>
+                  )}
 
                 </div>
                 <div className="rounded-lg border p-3 space-y-3">

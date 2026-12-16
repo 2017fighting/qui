@@ -7,6 +7,7 @@
     "workflows": "工作流",
     "reannounce": "重新通報",
     "orphanScan": "孤立項目掃描",
+    "deletePlan": "刪除計畫",
     "activeWorkflows_one": "已開啟 {{count}} 個",
     "activeWorkflows_other": "已開啟 {{count}} 個",
     "instancesOn_one": "已開啟 {{count}} 個",

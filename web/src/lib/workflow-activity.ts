@@ -19,6 +19,7 @@ export const runSummaryActions = new Set<AutomationActivity["action"]>([
   "auto_managed",
   "moved",
   "exported_to_instance",
+  "skipped_small_files",
   "unregistered_wait_started",
   "unregistered_wait_ended",
 ])

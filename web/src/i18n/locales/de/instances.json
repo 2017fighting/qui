@@ -564,6 +564,7 @@
         "externalProgram": "Externes Programm",
         "dryRun": "Probelauf",
         "exportToInstance": "In Instanz exportieren",
+        "skipSmallFiles": "Kleine Dateien überspringen",
         "transferToInstance": "An Instanz übertragen",
         "ruleSkipped": "Regel nicht ausgeführt",
         "deleteWaiting": "Wartet auf Löschung",
@@ -622,6 +623,10 @@
         "exportedDryRun_other": "{{count}} Torrents würden exportiert",
         "exportFailed_one": "{{count}} Torrent konnte nicht exportiert werden",
         "exportFailed_other": "{{count}} Torrents konnten nicht exportiert werden",
+        "skippedSmallFiles_one": "{{count}} Torrent: {{files}} Dateien auf \"Nicht herunterladen\" gesetzt",
+        "skippedSmallFiles_other": "{{count}} Torrents: {{files}} Dateien auf \"Nicht herunterladen\" gesetzt",
+        "skippedSmallFilesDryRun_one": "Bei {{count}} Torrent würden {{files}} Dateien auf \"Nicht herunterladen\" gesetzt",
+        "skippedSmallFilesDryRun_other": "Bei {{count}} Torrents würden {{files}} Dateien auf \"Nicht herunterladen\" gesetzt",
         "transferredDryRun_one": "{{count}} Torrent würde übertragen",
         "transferredDryRun_other": "{{count}} Torrents würden übertragen",
         "transferLinkedFiles_one": "{{count}} Datei liegt schon auf {{target}}. qui würde sie verlinken oder kopieren, wenn der Link fehlschlägt.",
@@ -994,6 +999,125 @@
       "deleteItems_one": "{{count}} Eintrag löschen ({{size}})",
       "deleteItems_other": "{{count}} Einträge löschen ({{size}})"
     },
+    "deletePlan": {
+      "cancel": "Abbrechen",
+      "back": "Zurück",
+      "close": "Schließen",
+      "statusLabels": {
+        "pending": "Warte auf Synchronisierung",
+        "planning": "Planung",
+        "preview_ready": "Bereit zur Prüfung",
+        "deleting": "Löschen",
+        "completed": "Abgeschlossen",
+        "failed": "Fehlgeschlagen",
+        "canceled": "Abgebrochen",
+        "unknown": "Unbekannt"
+      },
+      "excludeReasons": {
+        "incomplete": "Ein Mitglied lädt noch herunter",
+        "no_delete_tag": "Ein Mitglied trägt das Tag no_delete",
+        "partial_overlap": "Teilt nur einen Teil seiner Dateien mit einem anderen Torrent",
+        "unreadable_files": "Seine Dateiliste kann nicht gelesen werden",
+        "nested_path": "Sein Inhaltspfad verschachtelt sich mit dem eines anderen Torrents",
+        "unknown": "Durch einen Löschschutz ausgeschlossen",
+        "members_changed": "Seine Mitglieder haben sich seit der Planerstellung geändert"
+      }
+    },
+    "deletePlanHistory": {
+      "title": "Planverlauf",
+      "description": "Der Plan, den dieser Durchlauf erstellt hat, schreibgeschützt.",
+      "view": "Ansehen",
+      "viewRun": "Durchlauf {{id}} ansehen",
+      "removed": "Entfernt",
+      "noKeys": "Keine Rangfolge-Schlüssel aufgezeichnet",
+      "disabledKey": "{{key}} (aus)",
+      "enabled": "Ja",
+      "disabled": "Nein"
+    },
+    "deletePlanOverview": {
+      "history": "Verlauf",
+      "title": "Löschplan",
+      "tooltip": "Erstellt einen einmaligen Plan, der ganze Inhaltsgruppen entfernt, bis die Zielgröße erreicht ist. Nichts wird entfernt, bis Sie bestätigen.",
+      "description": "Holen Sie eine gewählte Menge Speicherplatz von einer Instanz zurück.",
+      "noInstancesDescription": "Keine Instanzen konfiguriert. Fügen Sie eine in den Einstellungen hinzu, um diesen Dienst zu nutzen.",
+      "newPlan": "Neuer Plan",
+      "viewPlan": "Plan ansehen",
+      "activePlan": "Plan läuft",
+      "noPlanYet": "Noch kein Plan erstellt.",
+      "progress": "{{removed}} von {{planned}} entfernt",
+      "deleting": "Plan wird gelöscht...",
+      "completedResult": "{{removed}} entfernt.",
+      "failedResult": "Der Plan ist fehlgeschlagen.",
+      "canceledResult": "Vor dem Löschen abgebrochen.",
+      "toast": {
+        "planStartFailed": "Löschplan konnte nicht erstellt werden",
+        "planCanceled": "Löschplan abgebrochen",
+        "cancelFailed": "Löschplan konnte nicht abgebrochen werden"
+      }
+    },
+    "deletePlanWizard": {
+      "title": "Neuer Löschplan",
+      "description": "Der Plan wird für eine Instanz erstellt und zur Prüfung eingefroren. Nichts wird entfernt, bis Sie bestätigen.",
+      "instance": "Instanz",
+      "targetLabel": "Zielgröße",
+      "targetPlaceholder": "10",
+      "buildPlan": "Plan erstellen",
+      "reviewAndConfirm": "Prüfen und bestätigen",
+      "conflict": "Für diese Instanz ist bereits ein Plan aktiv. Brechen Sie ihn ab, bevor Sie einen neuen erstellen.",
+      "targetRequired": "Geben Sie eine Zielgröße größer als null ein.",
+      "waitingTitle": "Warte auf frische Synchronisierungsdaten",
+      "waitingDescription": "Der Plan startet, sobald die Torrent-Liste der Instanz höchstens zwei Minuten alt ist.",
+      "planning": "Plan wird erstellt...",
+      "loadFailed": "Plan konnte nicht geladen werden.",
+      "keysTitle": "Rangfolge-Schlüssel",
+      "keysDescription": "Gruppen verlassen den Plan in dieser Reihenfolge. Schalten Sie einen Schlüssel aus, damit er die Reihenfolge nicht mehr bestimmt.",
+      "enableKey": "Schlüssel aktivieren",
+      "moveKeyUp": "Schlüssel nach oben",
+      "moveKeyDown": "Schlüssel nach unten",
+      "directionAsc": "Aufst.",
+      "directionDesc": "Abst.",
+      "notSortableField": "Kein Rangfolge-Schlüssel",
+      "removeDeadGroups": "Tote Gruppen zuerst entfernen",
+      "removeDeadGroupsDescription": "Gruppen ohne seedenden Member werden unabhängig vom Ziel entfernt. Ihre Bytes zählen nicht zum Ziel."
+    },
+    "deletePlanPreview": {
+      "target": "Ziel",
+      "planned": "Geplante Rückgewinnung",
+      "overshoot": "Überschreitung",
+      "targetNotReached": "Das Ziel ist nicht erreichbar: Alle verfügbaren Gruppen sind bereits enthalten.",
+      "belowTarget": "Der Plan liegt {{shortfall}} unter dem Ziel.",
+      "refill": "Auffüllen",
+      "refilled": "Plan aufgefüllt. Neue Überschreitung: {{overshoot}}.",
+      "refillFailed": "Plan konnte nicht aufgefüllt werden",
+      "untickGroup": "Diese Gruppe abwählen",
+      "untickFailed": "Plan konnte nicht aktualisiert werden",
+      "includedGroups": "Geplante Gruppen: {{count}}",
+      "excludedGroups": "Ausgeschlossene Gruppen: {{count}}",
+      "contentPath": "Inhaltspfad",
+      "size": "Größe",
+      "membersColumn": "Mitglieder",
+      "memberName": "Name",
+      "memberState": "Status",
+      "memberProgress": "Fortschritt",
+      "reason": "Grund",
+      "noGroups": "Der Plan enthält keine Gruppen.",
+      "loading": "Plan wird geladen...",
+      "exportCSV": "CSV exportieren",
+      "exported": "Plan als CSV exportiert",
+      "exportFailed": "Plan konnte nicht exportiert werden",
+      "ranking": "Rangfolge",
+      "decidingKey": "Ausschlaggebender Schlüssel",
+      "deadGroups": "Tote Gruppen: {{count}}",
+      "deadTotal": "Tote Gesamtmenge: {{total}}"
+    },
+    "deletePlanConfirm": {
+      "title": "Löschplan bestätigen",
+      "description": "Prüfen Sie, was der Plan entfernt, bevor er startet.",
+      "otherInstances": "Nur diese Instanz wird geprüft. Andere Instanzen werden nicht geprüft.",
+      "confirm": "Bestätigen und löschen",
+      "deadTotal": "Tote Gruppen: {{dead}}",
+      "startFailed": "Löschen konnte nicht gestartet werden"
+    },
     "orphanScanSettings": {
       "settingsTitle": "Einstellungen",
       "enabled": "Aktiviert",
@@ -1133,12 +1257,17 @@
         "auto_managed": "Automatisch verwaltet",
         "dry_run_no_match": "Probelauf (keine Übereinstimmung)",
         "exported_to_instance": "Export zur Instanz",
+        "skipped_small_files": "Kleine Dateien überspringen",
+        "skip_small_files_failed": "Kleine Dateien überspringen fehlgeschlagen",
         "transferred_to_instance": "An Instanz übertragen",
         "rule_skipped": "Regel nicht ausgeführt",
         "delete_waiting": "Probelauf (wartet auf Löschung)",
         "unregistered_wait_started": "Wartet jetzt auf Löschung",
         "unregistered_wait_ended": "Wartet nicht mehr auf Löschung"
-      }
+      },
+      "skippedFiles": "Nicht herunterladen",
+      "skippedFilesMore": "+{{more}} weitere",
+      "skippedAllBelow": "Unangetastet: alle Dateien liegen unter der Größe"
     },
     "reannounceOverview": {
       "title": "Reannounce",
@@ -1323,12 +1452,19 @@
         "types": {
           "default": "Älteste zuerst (Standard)",
           "simple": "Einfache Sortierung",
-          "score": "Benutzerdefinierter Score"
+          "score": "Benutzerdefinierter Score",
+          "keys": "Rangfolge-Schlüssel"
         },
         "sortBy": "Sortieren nach",
         "asc": "Aufst.",
         "desc": "Abst.",
         "scoreRules": "Score-Regeln",
+        "keys": "Rangfolge-Schlüssel",
+        "addKey": "Schlüssel hinzufügen",
+        "enableKey": "Schlüssel aktivieren",
+        "moveKeyUp": "Schlüssel nach oben",
+        "moveKeyDown": "Schlüssel nach unten",
+        "removeKey": "Schlüssel entfernen",
         "lowToHigh": "Aufsteigend",
         "highToLow": "Absteigend",
         "fieldMultiplier": "Feld-Multiplikator",
@@ -1338,6 +1474,7 @@
         "addBonus": "Bonus hinzufügen",
         "notSupportedForSimpleSort": "Nicht unterstützt für einfache Sortierung",
         "notSupportedForScoreMultiplier": "Nicht unterstützt für Score-Multiplikatoren",
+        "notSupportedForKey": "Nicht unterstützt für Rangfolge-Schlüssel",
         "removeScoreRule": "Score-Regel entfernen"
       },
       "conditionsLabel": "Bedingungen (optional)",
@@ -1361,6 +1498,7 @@
         "move": "Verschieben",
         "externalProgram": "Externes Programm ausführen",
         "exportToInstance": "In Instanz exportieren",
+        "skipSmallFiles": "Kleine Dateien überspringen",
         "transferToInstance": "An Instanz übertragen",
         "deleteRunsAlone": "Löschen läuft allein. Entferne zuerst die anderen Aktionen.",
         "transferWaitsForDefaults": "Die Werte aus Einstellungen > Transfers werden geladen…",
@@ -1457,6 +1595,12 @@
         "errors": {
           "mustBeAbsolute": "Muss ein absoluter Pfad sein, zum Beispiel /data/archive oder D:\\Archive."
         }
+      },
+      "skipSmallFiles": {
+        "maxSize": "Maximale Dateigröße",
+        "description": "Dateien unter dieser Größe werden auf \"Nicht herunterladen\" gesetzt. Sie bleiben in der Dateiliste, bereits geladene Dateien werden nicht gelöscht, und ein Torrent, dessen Dateien alle darunter liegen, bleibt unangetastet.",
+        "missingFilesNote": "Übersprungene Dateien gelten für die Bedingung \"Fehlende Dateien\" als fehlend, und ein exportierter Torrent lädt sie auf der Zielinstanz vollständig herunter.",
+        "unsupported": "Das qBittorrent dieser Instanz unterstützt keine Dateiprioritäten; Web API 2.2.0 oder neuer ist erforderlich."
       },
       "templateHelp": {
         "absolutePath": "Muss ein absoluter Pfad sein. Werte stehen darin, zum Beispiel",
@@ -1650,6 +1794,8 @@
           "externalProgram": "Externes Programm",
           "noMatches": "Keine Treffer",
           "exportedToInstance": "In Instanz exportieren",
+          "skippedSmallFiles": "Kleine Dateien überspringen",
+          "skipSmallFilesFailed": "Kleine Dateien überspringen fehlgeschlagen",
           "transferredToInstance": "An Instanz übertragen",
           "ruleSkipped": "Regel nicht ausgeführt",
           "deleteWaiting": "Wartet auf Löschung"
@@ -1672,6 +1818,10 @@
           "impacted": "{{count}} Torrent betroffen",
           "impacted_other": "{{count}} Torrents betroffen",
           "completed": "Probelauf abgeschlossen",
+          "skippedSmallFiles_one": "Bei {{count}} Torrent würden Dateien auf \"Nicht herunterladen\" gesetzt ({{files}} Dateien)",
+          "skippedSmallFilesAllBelow_one": "{{count}} Torrent bleibt unangetastet, alle Dateien liegen unter der Größe",
+          "skippedSmallFiles_other": "Bei {{count}} Torrents würden Dateien auf \"Nicht herunterladen\" gesetzt ({{files}} Dateien)",
+          "skippedSmallFilesAllBelow_other": "{{count}} Torrents bleiben unangetastet, alle Dateien liegen unter der Größe",
           "deleteWaiting_one": "{{count}} Torrent würde auf die Löschung warten",
           "deleteWaiting_other": "{{count}} Torrents würden auf die Löschung warten"
         }
@@ -1700,6 +1850,7 @@
         "pathSourceUnsupportedWindows": "Die pfadbasierte Quelle für freien Speicher wird unter Windows nicht unterstützt. Zum qBittorrent-Standard gewechselt.",
         "qbitPathSourceUnsupported": "Diese Instanz kann keinen freien Speicher für einen Pfad melden. Zur Standardquelle gewechselt.",
         "addScoreRule": "Füge mindestens eine Score-Regel für die Score-Sortierung hinzu",
+        "addRankingKey": "Füge mindestens einen Rangfolge-Schlüssel für die Sortierung nach Schlüsseln hinzu",
         "fieldMultiplierInvalid": "Der Feld-Multiplikator muss eine gültige Zahl sein",
         "conditionalScoreInvalid": "Der bedingte Score muss eine gültige Zahl sein",
         "setSpeedLimit": "Lege mindestens eine Geschwindigkeitsbegrenzung fest",
@@ -1714,7 +1865,8 @@
         "groupIdInvalid": "Die Gruppen-ID darf nur alphanumerische Zeichen und Unterstriche enthalten",
         "selectGroupKey": "Wähle mindestens einen Schlüssel",
         "groupExists": "Eine Gruppe mit dieser ID existiert bereits",
-        "customGroupAdded": "Benutzerdefinierte Gruppe hinzugefügt"
+        "customGroupAdded": "Benutzerdefinierte Gruppe hinzugefügt",
+        "setSkipSmallFilesSize": "Gib eine Dateigröße von mindestens 1 MiB für \"Kleine Dateien überspringen\" ein"
       },
       "trackerMatchInclude": "Einschließen",
       "trackerMatchExclude": "Ausschließen",
@@ -2485,5 +2637,9 @@
       "magnet": "Magnet",
       "satellite": "Satellit"
     }
+  },
+  "passwordBanner": {
+    "title": "Passwort-Probleme erkannt",
+    "description": "Einige Instanzen können ihre gespeicherten Passwörter nicht entschlüsseln, vermutlich aufgrund einer Konfigurationsänderung. Prüfe die betroffenen Instanzen unten, um dieses Problem zu beheben."
   }
 }

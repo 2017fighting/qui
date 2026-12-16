@@ -570,6 +570,7 @@
         "externalProgram": "Зовнішня програма",
         "dryRun": "Тестовий запуск",
         "exportToInstance": "Експорт в екземпляр",
+        "skipSmallFiles": "Пропускати малі файли",
         "transferToInstance": "Перенести до екземпляра",
         "ruleSkipped": "Правило не запущено",
         "deleteWaiting": "Очікує видалення",
@@ -662,6 +663,14 @@
         "exportedDryRun_many": "{{count}} торентів буде експортовано",
         "exportFailed_few": "{{count}} торенти не вдалося експортувати",
         "exportFailed_many": "{{count}} торентів не вдалося експортувати",
+        "skippedSmallFiles_one": "{{count}} торент: {{files}} файлів позначено як не завантажувати",
+        "skippedSmallFiles_few": "{{count}} торентів: {{files}} файлів позначено як не завантажувати",
+        "skippedSmallFiles_many": "{{count}} торентів: {{files}} файлів позначено як не завантажувати",
+        "skippedSmallFiles_other": "{{count}} торентів: {{files}} файлів позначено як не завантажувати",
+        "skippedSmallFilesDryRun_one": "У {{count}} торента {{files}} файлів були б позначені як не завантажувати",
+        "skippedSmallFilesDryRun_few": "У {{count}} торентів {{files}} файлів були б позначені як не завантажувати",
+        "skippedSmallFilesDryRun_many": "У {{count}} торентів {{files}} файлів були б позначені як не завантажувати",
+        "skippedSmallFilesDryRun_other": "У {{count}} торентів {{files}} файлів були б позначені як не завантажувати",
         "transferredDryRun_one": "{{count}} торент буде перенесено",
         "transferredDryRun_few": "{{count}} торенти буде перенесено",
         "transferredDryRun_many": "{{count}} торентів буде перенесено",
@@ -1092,6 +1101,125 @@
       "deleteItems_many": "Видалити {{count}} елементів ({{size}})",
       "deleteItems_other": "Видалити {{count}} елемента ({{size}})"
     },
+    "deletePlan": {
+      "cancel": "Скасувати",
+      "back": "Назад",
+      "close": "Закрити",
+      "statusLabels": {
+        "pending": "Очікування синхронізації",
+        "planning": "Планування",
+        "preview_ready": "Готово до перегляду",
+        "deleting": "Видалення",
+        "completed": "Завершено",
+        "failed": "Не вдалося",
+        "canceled": "Скасовано",
+        "unknown": "Невідомо"
+      },
+      "excludeReasons": {
+        "incomplete": "Деякий учасник ще завантажується",
+        "no_delete_tag": "Деякий учасник має тег no_delete",
+        "partial_overlap": "Ділить лише частину своїх файлів з іншим торрентом",
+        "unreadable_files": "Його список файлів не вдається прочитати",
+        "nested_path": "Його шлях вмісту вкладається в шлях іншого торрента",
+        "unknown": "Виключено захистом від видалення",
+        "members_changed": "Її учасники змінилися після створення плану"
+      }
+    },
+    "deletePlanHistory": {
+      "title": "Історія планів",
+      "description": "План, який створив цей запуск, лише для читання.",
+      "view": "Переглянути",
+      "viewRun": "Переглянути запуск {{id}}",
+      "removed": "Видалено",
+      "noKeys": "Ключі сортування не записані",
+      "disabledKey": "{{key}} (вимкнено)",
+      "enabled": "Так",
+      "disabled": "Ні"
+    },
+    "deletePlanOverview": {
+      "history": "Історія",
+      "title": "План видалення",
+      "tooltip": "Створює одноразовий план, який видаляє цілі групи вмісту, доки не досягне цільового розміру. Нічого не видаляється, доки ви не підтвердите.",
+      "description": "Поверніть обраний обсяг місця з однієї інстанції.",
+      "noInstancesDescription": "Інстанції не налаштовано. Додайте її в налаштуваннях, щоб користуватися цією послугою.",
+      "newPlan": "Новий план",
+      "viewPlan": "Переглянути план",
+      "activePlan": "План виконується",
+      "noPlanYet": "План ще не створено.",
+      "progress": "Видалено {{removed}} з {{planned}}",
+      "deleting": "Видалення плану...",
+      "completedResult": "Видалено {{removed}}.",
+      "failedResult": "План не вдався.",
+      "canceledResult": "Скасовано до початку видалення.",
+      "toast": {
+        "planStartFailed": "Не вдалося створити план видалення",
+        "planCanceled": "План видалення скасовано",
+        "cancelFailed": "Не вдалося скасувати план видалення"
+      }
+    },
+    "deletePlanWizard": {
+      "title": "Новий план видалення",
+      "description": "План створюється для однієї інстанції та фіксується для перегляду. Нічого не видаляється, доки ви не підтвердите.",
+      "instance": "Інстанція",
+      "targetLabel": "Цільовий розмір",
+      "targetPlaceholder": "10",
+      "buildPlan": "Створити план",
+      "reviewAndConfirm": "Переглянути й підтвердити",
+      "conflict": "Для цієї інстанції вже є активний план. Скасуйте його, перш ніж створювати новий.",
+      "targetRequired": "Введіть цільовий розмір більший за нуль.",
+      "waitingTitle": "Очікування свіжих даних синхронізації",
+      "waitingDescription": "План почнеться, коли списку торрентів інстанції буде не більше двох хвилин.",
+      "planning": "Створення плану...",
+      "loadFailed": "Не вдалося завантажити план.",
+      "keysTitle": "Ключі ранжування",
+      "keysDescription": "Групи залишають план у цьому порядку. Вимкніть ключ, щоб він не визначав порядок.",
+      "enableKey": "Увімкнути ключ",
+      "moveKeyUp": "Перемістити ключ вгору",
+      "moveKeyDown": "Перемістити ключ вниз",
+      "directionAsc": "За зростанням",
+      "directionDesc": "За спаданням",
+      "notSortableField": "Не є ключем ранжування",
+      "removeDeadGroups": "Спочатку видалити мертві групи",
+      "removeDeadGroupsDescription": "Групи без члена, що роздає, видаляються незалежно від цілі. Їхні байти не зараховуються до цілі."
+    },
+    "deletePlanPreview": {
+      "target": "Ціль",
+      "planned": "Заплановане звільнення",
+      "overshoot": "Перевищення",
+      "targetNotReached": "Цілі не можна досягти: усі доступні групи вже включено.",
+      "belowTarget": "План нижче цілі на {{shortfall}}.",
+      "refill": "Доповнити",
+      "refilled": "План доповнено. Нове перевищення: {{overshoot}}.",
+      "refillFailed": "Не вдалося доповнити план",
+      "untickGroup": "Зняти позначку з цієї групи",
+      "untickFailed": "Не вдалося оновити план",
+      "includedGroups": "Заплановані групи: {{count}}",
+      "excludedGroups": "Виключені групи: {{count}}",
+      "contentPath": "Шлях вмісту",
+      "size": "Розмір",
+      "membersColumn": "Учасники",
+      "memberName": "Назва",
+      "memberState": "Стан",
+      "memberProgress": "Прогрес",
+      "reason": "Причина",
+      "noGroups": "План не містить груп.",
+      "loading": "Завантаження плану...",
+      "exportCSV": "Експортувати CSV",
+      "exported": "План експортовано як CSV",
+      "exportFailed": "Не вдалося експортувати план",
+      "ranking": "Ранжування",
+      "decidingKey": "Визначальний ключ",
+      "deadGroups": "Мертві групи: {{count}}",
+      "deadTotal": "Мертві всього: {{total}}"
+    },
+    "deletePlanConfirm": {
+      "title": "Підтвердити план видалення",
+      "description": "Перегляньте, що план видалить, перш ніж він почнеться.",
+      "otherInstances": "Перевіряється лише ця інстанція. Інші інстанції не перевіряються.",
+      "confirm": "Підтвердити й видалити",
+      "deadTotal": "Мертві групи: {{dead}}",
+      "startFailed": "Не вдалося почати видалення"
+    },
     "orphanScanSettings": {
       "settingsTitle": "Налаштування",
       "enabled": "Увімкнено",
@@ -1237,12 +1365,17 @@
         "auto_managed": "Автоматичне керування",
         "dry_run_no_match": "Тестовий запуск (не відповідає)",
         "exported_to_instance": "Експорт в екземпляр",
+        "skipped_small_files": "Пропускати малі файли",
+        "skip_small_files_failed": "Не вдалося пропустити малі файли",
         "transferred_to_instance": "Перенести до екземпляра",
         "rule_skipped": "Правило не запущено",
         "delete_waiting": "Тестовий запуск (очікує видалення)",
         "unregistered_wait_started": "Почав очікувати видалення",
         "unregistered_wait_ended": "Більше не очікує видалення"
-      }
+      },
+      "skippedFiles": "Не завантажувати",
+      "skippedFilesMore": "+{{more}} ще",
+      "skippedAllBelow": "Без змін: усі файли менші за розмір"
     },
     "reannounceOverview": {
       "title": "Повторно оголосити",
@@ -1429,12 +1562,19 @@
         "types": {
           "default": "Спочатку найстаріші (за замовчуванням)",
           "simple": "Просте сортування",
-          "score": "Спеціальна оцінка"
+          "score": "Спеціальна оцінка",
+          "keys": "Ключі ранжування"
         },
         "sortBy": "Сортувати за",
         "asc": "Asc",
         "desc": "Спадання",
         "scoreRules": "Правила оцінки",
+        "keys": "Ключі ранжування",
+        "addKey": "Додати ключ",
+        "enableKey": "Увімкнути ключ",
+        "moveKeyUp": "Перемістити ключ вгору",
+        "moveKeyDown": "Перемістити ключ вниз",
+        "removeKey": "Видалити ключ",
         "lowToHigh": "Від низького до високого",
         "highToLow": "Від високого до низького",
         "fieldMultiplier": "Множник поля",
@@ -1444,6 +1584,7 @@
         "addBonus": "Додати бонус",
         "notSupportedForSimpleSort": "Не підтримується для простого сортування",
         "notSupportedForScoreMultiplier": "Не підтримується для множників оцінки",
+        "notSupportedForKey": "Не підтримується для ключів ранжування",
         "removeScoreRule": "Вилучити правило оцінки"
       },
       "conditionsLabel": "Умови (необов'язково)",
@@ -1467,6 +1608,7 @@
         "move": "Перемістити",
         "externalProgram": "Запустіть зовнішню програму",
         "exportToInstance": "Експорт в екземпляр",
+        "skipSmallFiles": "Пропускати малі файли",
         "transferToInstance": "Перенести до екземпляра",
         "deleteRunsAlone": "Видалення виконується окремо. Спершу вилучіть інші дії.",
         "transferWaitsForDefaults": "Завантаження значень з Налаштування > Перенесення…",
@@ -1563,6 +1705,12 @@
         "errors": {
           "mustBeAbsolute": "Має бути абсолютний шлях, наприклад /data/archive або D:\\Archive."
         }
+      },
+      "skipSmallFiles": {
+        "maxSize": "Максимальний розмір файлу",
+        "description": "Файли, менші за цей розмір, отримують позначку \"Не завантажувати\". Вони залишаються у списку файлів, уже завантажені файли не видаляються, а торент, усі файли якого менші за цей розмір, не змінюється.",
+        "missingFilesNote": "Пропущені файли вважаються відсутніми для умови \"Відсутні файли\", а експортований торент завантажить їх повністю на цільовому екземплярі.",
+        "unsupported": "qBittorrent цього екземпляра не підтримує пріоритети файлів; потрібен Web API 2.2.0 або новіший."
       },
       "templateHelp": {
         "absolutePath": "Має бути абсолютний шлях. Значення вставляються в нього, наприклад",
@@ -1760,6 +1908,8 @@
           "externalProgram": "Зовнішня програма",
           "noMatches": "Немає збігів",
           "exportedToInstance": "Експорт в екземпляр",
+          "skippedSmallFiles": "Пропускати малі файли",
+          "skipSmallFilesFailed": "Не вдалося пропустити малі файли",
           "transferredToInstance": "Перенести до екземпляра",
           "ruleSkipped": "Правило не запущено",
           "deleteWaiting": "Очікує видалення"
@@ -1782,6 +1932,14 @@
           "impacted": "Торент {{count}} порушено",
           "impacted_other": "Постраждали торенти {{count}}",
           "completed": "Тестовий запуск завершено",
+          "skippedSmallFiles_one": "У {{count}} торента файли були б позначені як не завантажувати ({{files}} файлів)",
+          "skippedSmallFilesAllBelow_one": "{{count}} торент без змін, усі файли менші за розмір",
+          "skippedSmallFiles_few": "У {{count}} торентів файли були б позначені як не завантажувати ({{files}} файлів)",
+          "skippedSmallFilesAllBelow_few": "{{count}} торентів без змін, усі файли менші за розмір",
+          "skippedSmallFiles_many": "У {{count}} торентів файли були б позначені як не завантажувати ({{files}} файлів)",
+          "skippedSmallFilesAllBelow_many": "{{count}} торентів без змін, усі файли менші за розмір",
+          "skippedSmallFiles_other": "У {{count}} торентів файли були б позначені як не завантажувати ({{files}} файлів)",
+          "skippedSmallFilesAllBelow_other": "{{count}} торентів без змін, усі файли менші за розмір",
           "deleteWaiting_one": "{{count}} торент очікував би видалення",
           "deleteWaiting_few": "{{count}} торенти очікували б видалення",
           "deleteWaiting_many": "{{count}} торентів очікували б видалення",
@@ -1812,6 +1970,7 @@
         "pathSourceUnsupportedWindows": "Джерело вільного простору на основі шляху не підтримується в Windows. Переключено на qBittorrent за замовчуванням.",
         "qbitPathSourceUnsupported": "Ця інстанція не може повідомити вільне місце для шляху. Перемкнено на типове джерело.",
         "addScoreRule": "Додайте принаймні одне правило оцінки для сортування оцінок",
+        "addRankingKey": "Додайте принаймні один ключ ранжування для сортування за ключами",
         "fieldMultiplierInvalid": "Множник поля має бути дійсним числом",
         "conditionalScoreInvalid": "Умовна оцінка має бути дійсним числом",
         "setSpeedLimit": "Встановіть хоча б одне обмеження швидкості",
@@ -1826,7 +1985,8 @@
         "groupIdInvalid": "Група ID має містити лише буквено-цифрові символи та підкреслення",
         "selectGroupKey": "Виберіть принаймні один ключ",
         "groupExists": "Група з цим ID вже існує",
-        "customGroupAdded": "Спеціальна група додана"
+        "customGroupAdded": "Спеціальна група додана",
+        "setSkipSmallFilesSize": "Введи розмір щонайменше 1 MiB для \"Пропускати малі файли\""
       },
       "trackerMatchInclude": "Включати",
       "trackerMatchExclude": "Виключити",
@@ -2607,5 +2767,9 @@
       "magnet": "Магніт",
       "satellite": "Супутник"
     }
+  },
+  "passwordBanner": {
+    "title": "Виявлено проблеми з паролем",
+    "description": "Деякі екземпляри не можуть розшифрувати збережені паролі, ймовірно, через зміну конфігурації. Щоб вирішити цю проблему, перегляньте наведені нижче випадки, на які впливає проблема."
   }
 }

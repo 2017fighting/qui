@@ -20,10 +20,18 @@ import { useIncognito } from "@/lib/incognito"
 import { pickTrackerIconDomain } from "@/lib/tracker-icons"
 import { formatBytes } from "@/lib/utils"
 import { activityRunQueryOptions, isRunNotAvailable, uniqueRunItems } from "@/lib/workflow-activity"
-import type { AutomationActivity } from "@/types"
+import type { AutomationActivity, AutomationActivityRunItem } from "@/types"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { useCallback, useMemo } from "react"
 import { useTranslation } from "react-i18next"
+
+function formatSkippedFilesLine(item: AutomationActivityRunItem, t: ReturnType<typeof useTranslation<"instances">>["t"]): string {
+  const names = item.skippedFiles ?? []
+  if (names.length === 0) return ""
+  const more = (item.skippedFileCount ?? names.length) - names.length
+  const suffix = more > 0 ? ` ${t("preferences.activityRunDialog.skippedFilesMore", { more })}` : ""
+  return `${t("preferences.activityRunDialog.skippedFiles")}: ${names.join(", ")}${suffix}`
+}
 
 const ACTION_LABEL_KEYS: Record<AutomationActivity["action"], string> = {
   deleted_ratio: "preferences.activityRunDialog.actionLabels.deleted_ratio",
@@ -44,6 +52,8 @@ const ACTION_LABEL_KEYS: Record<AutomationActivity["action"], string> = {
   external_program: "preferences.activityRunDialog.actionLabels.external_program",
   auto_managed: "preferences.activityRunDialog.actionLabels.auto_managed",
   exported_to_instance: "preferences.activityRunDialog.actionLabels.exported_to_instance",
+  skipped_small_files: "preferences.activityRunDialog.actionLabels.skipped_small_files",
+  skip_small_files_failed: "preferences.activityRunDialog.actionLabels.skip_small_files_failed",
   transferred_to_instance: "preferences.activityRunDialog.actionLabels.transferred_to_instance",
   dry_run_no_match: "preferences.activityRunDialog.actionLabels.dry_run_no_match",
   delete_waiting: "preferences.activityRunDialog.actionLabels.delete_waiting",
@@ -155,6 +165,15 @@ export function AutomationActivityRunDialog({
                   <TruncatedText className="block max-w-[320px]">
                     {incognito.torrentName(item) || incognito.hash(item.hash)}
                   </TruncatedText>
+                  {item.skippedAllBelow ? (
+                    <span className="block text-xs text-muted-foreground">
+                      {t("preferences.activityRunDialog.skippedAllBelow")}
+                    </span>
+                  ) : item.skippedFiles && item.skippedFiles.length > 0 ? (
+                    <span className="block text-xs text-muted-foreground">
+                      {formatSkippedFilesLine(item, t)}
+                    </span>
+                  ) : null}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">

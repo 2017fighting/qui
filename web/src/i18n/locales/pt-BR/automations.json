@@ -7,6 +7,7 @@
     "workflows": "Workflows",
     "reannounce": "Reanúncio Automático",
     "orphanScan": "Varredura de Órfãos",
+    "deletePlan": "Plano de exclusão",
     "activeWorkflows_one": "{{count}} ativo",
     "activeWorkflows_other": "{{count}} ativos",
     "instancesOn_one": "{{count}} ativa",

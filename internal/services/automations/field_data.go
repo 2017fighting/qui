@@ -28,6 +28,7 @@ type RuleNeeds struct {
 	TrackerEntries        bool
 	CategoryExistsIn      bool
 	CategoryContainsIn    bool
+	TorrentFiles          bool
 }
 
 func needTrackerNames(n *RuleNeeds) { n.TrackerNames, n.TrackerURLs = true, true }
@@ -140,6 +141,9 @@ func NeedsFor(rules []*models.Automation) RuleNeeds {
 				needs.SavePaths = true
 			}
 			needs.addCrossSeedActions(ac)
+			if skip := ac.SkipSmallFiles; skip != nil && skip.Enabled {
+				needs.TorrentFiles = true
+			}
 		}
 	}
 	return needs
@@ -217,6 +221,12 @@ func (n *RuleNeeds) addSorting(config *models.SortingConfig) {
 	switch config.Type {
 	case models.SortingTypeSimple:
 		n.addField(config.Field)
+	case models.SortingTypeKeys:
+		for _, key := range config.Keys {
+			if key.Enabled {
+				n.addField(key.Field)
+			}
+		}
 	case models.SortingTypeScore:
 		for _, rule := range config.ScoreRules {
 			if rule.FieldMultiplier != nil {

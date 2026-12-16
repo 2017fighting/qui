@@ -30,6 +30,7 @@ const (
 	reasonReorderRules      = "the MCP workflow tools do not reorder rules, do this in qui"
 	reasonCheckGlobalRule   = "the MCP workflow tools do not check a drafted Global rule, do this in qui"
 	reasonMoveRule          = "this turns an instance rule into a Global rule, do this in qui"
+	reasonDeletePlan        = "the MCP tools do not plan or apply a delete plan, do this in qui"
 )
 
 var plannedNamedTools = []string{
@@ -84,6 +85,12 @@ var reachLines = []reachLine{
 	named("PUT /automations/global/{ruleID}", "save_automation"),
 	named("POST /automations/global/preview", "preview_automation"),
 	named("POST /automations/global/dry-run", "dry_run_automation"),
+
+	offLimits("POST /instances/{instanceID}/delete-plan/runs", reasonDeletePlan),
+	offLimits("POST /instances/{instanceID}/delete-plan/runs/{runID}/cancel", reasonDeletePlan),
+	offLimits("POST /instances/{instanceID}/delete-plan/runs/{runID}/confirm", reasonDeletePlan),
+	offLimits("POST /instances/{instanceID}/delete-plan/runs/{runID}/refill", reasonDeletePlan),
+	offLimits("PATCH /instances/{instanceID}/delete-plan/runs/{runID}/rows", reasonDeletePlan),
 
 	destructive("DELETE /cross-seed/blocklist/{instanceID}/{infohash}"),
 	destructive("DELETE /cross-seed/routes/{instanceID}"),

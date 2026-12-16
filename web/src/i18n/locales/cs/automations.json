@@ -7,6 +7,7 @@
     "workflows": "Postupy automatizace",
     "reannounce": "Opakované hlášení",
     "orphanScan": "Vyhledání sirotků",
+    "deletePlan": "Plán mazání",
     "activeWorkflows_one": "{{count}} zapnutý",
     "activeWorkflows_few": "{{count}} zapnuté",
     "activeWorkflows_many": "{{count}} zapnutých",

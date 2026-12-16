@@ -38,9 +38,12 @@ type FreeSpaceSourceType string
 
 const (
 	FreeSpaceSourceQBittorrent FreeSpaceSourceType = "qbittorrent"
-	FreeSpaceSourcePath        FreeSpaceSourceType = "path"
-	FreeSpaceSourceAllowance   FreeSpaceSourceType = "allowance"
-	FreeSpaceSourceQbitPath    FreeSpaceSourceType = "qbitPath"
+
+	FreeSpaceSourcePath FreeSpaceSourceType = "path"
+
+	FreeSpaceSourceAllowance FreeSpaceSourceType = "allowance"
+
+	FreeSpaceSourceQbitPath FreeSpaceSourceType = "qbitPath"
 )
 
 type FreeSpaceSource struct {
@@ -68,6 +71,7 @@ type SortingType string
 const (
 	SortingTypeSimple SortingType = "simple"
 	SortingTypeScore  SortingType = "score"
+	SortingTypeKeys   SortingType = "keys"
 )
 
 type FieldMultiplierScoreRule struct {
@@ -86,12 +90,19 @@ type ScoreRule struct {
 	Conditional     *ConditionalScoreRule     `json:"conditional,omitempty" doc:"With type 'conditional': the condition and score."`
 }
 
+type KeyRule struct {
+	Field     ConditionField `json:"field" doc:"The condition field to rank by."`
+	Enabled   bool           `json:"enabled" doc:"When false, this key is skipped and never changes the order."`
+	Direction SortDirection  `json:"direction" doc:"'ASC' or 'DESC'."`
+}
+
 type SortingConfig struct {
 	SchemaVersion string         `json:"schemaVersion" doc:"Must be '1'."`
-	Type          SortingType    `json:"type" doc:"'simple' sorts by one field. 'score' sorts by the sum of 'scoreRules'."`
+	Type          SortingType    `json:"type" doc:"'simple' sorts by one field. 'score' sorts by the sum of 'scoreRules'. 'keys' ranks by the first enabled key in 'keys', then the next."`
 	Direction     SortDirection  `json:"direction" doc:"'ASC' or 'DESC'."`
 	Field         ConditionField `json:"field,omitempty" doc:"With type 'simple': the condition field to sort by."`
 	ScoreRules    []ScoreRule    `json:"scoreRules,omitempty" doc:"With type 'score': the rules that add up to the score of each torrent."`
+	Keys          []KeyRule      `json:"keys,omitempty" doc:"With type 'keys': the ranking keys, tried in order. A disabled key is skipped."`
 }
 
 func (c *SortingConfig) Validate() error {
@@ -140,6 +151,21 @@ func (c *SortingConfig) Validate() error {
 				}
 			default:
 				return fmt.Errorf("score rule %d: unknown type %s", i, r.Type)
+			}
+		}
+	case SortingTypeKeys:
+		if len(c.Keys) == 0 {
+			return errors.New("keys sort requires at least one key")
+		}
+		for i, k := range c.Keys {
+			if k.Field == "" {
+				return fmt.Errorf("key %d: field required", i)
+			}
+			if !k.Field.IsSortableKey() {
+				return fmt.Errorf("key %d: unknown sort field: %s", i, k.Field)
+			}
+			if k.Direction != SortDirectionASC && k.Direction != SortDirectionDESC {
+				return fmt.Errorf("key %d: invalid direction: %s", i, k.Direction)
 			}
 		}
 	case "":
@@ -782,6 +808,37 @@ const (
 	FieldHardlinkScopeCross ConditionField = "HARDLINK_SCOPE_CROSS"
 )
 
+func (f ConditionField) IsNumeric() bool {
+	switch f {
+	case FieldSize, FieldTotalSize, FieldDownloaded, FieldUploaded, FieldAmountLeft, FieldFreeSpace,
+		FieldAddedOn, FieldCompletionOn, FieldLastActivity, FieldSeedingTime, FieldTimeActive,
+		FieldAddedOnAge, FieldCompletionOnAge, FieldLastActivityAge,
+		FieldRatio, FieldProgress, FieldAvailability,
+		FieldDlSpeed, FieldUpSpeed,
+		FieldNumSeeds, FieldNumLeechs, FieldNumComplete, FieldNumIncomplete, FieldTrackersCount,
+		FieldSystemHour, FieldSystemMinute, FieldSystemDayOfWeek, FieldSystemDay, FieldSystemMonth, FieldSystemYear:
+		return true
+	default:
+		return false
+	}
+}
+func (f ConditionField) IsSortableKey() bool {
+	switch f {
+	case FieldGroupSize, FieldPrivate:
+		return true
+	default:
+		return f.IsNumeric() || f.IsString()
+	}
+}
+func (f ConditionField) IsString() bool {
+	switch f {
+	case FieldName, FieldCategory, FieldTags, FieldTracker, FieldState, FieldSavePath, FieldContentPath, FieldComment:
+		return true
+	default:
+		return false
+	}
+}
+
 func (f ConditionField) WrapsBetween() bool {
 	switch f {
 	case FieldSystemHour, FieldSystemMinute, FieldSystemDayOfWeek, FieldSystemMonth:
@@ -872,6 +929,7 @@ type ActionConditions struct {
 	Tags               []*TagAction              `json:"tags,omitempty" doc:"Tag actions. Each entry manages its own set of tags."`
 	Category           *CategoryAction           `json:"category,omitempty" doc:"Set the category of matching torrents."`
 	Move               *MoveAction               `json:"move,omitempty" doc:"Move matching torrents to a different save path."`
+	SkipSmallFiles     *SkipSmallFilesAction     `json:"skipSmallFiles,omitempty" doc:"Set every file under a size threshold to 'Do not download'."`
 	ExternalProgram    *ExternalProgramAction    `json:"externalProgram,omitempty" doc:"Run an external program for each matching torrent."`
 	AutoManagement     *AutoManagementAction     `json:"autoManagement,omitempty" doc:"Turn automatic torrent management on or off."`
 	ExportToInstance   *ExportToInstanceAction   `json:"exportToInstance,omitempty" doc:"Add matching torrents to a different qBittorrent instance."`
@@ -947,10 +1005,11 @@ type TagAction struct {
 }
 
 type CategoryAction struct {
-	Enabled                      bool           `json:"enabled" doc:"Whether the action runs."`
-	Category                     string         `json:"category" doc:"The category to set. An empty string removes the category."`
-	IncludeCrossSeeds            bool           `json:"includeCrossSeeds,omitempty" doc:"Also move the cross-seeds of each matching torrent to the category."`
-	GroupID                      string         `json:"groupId,omitempty" doc:"Change the category of each matching torrent together with the other torrents in its group. A built-in group ID or the id of a group in 'conditions.grouping'."`
+	Enabled           bool   `json:"enabled" doc:"Whether the action runs."`
+	Category          string `json:"category" doc:"The category to set. An empty string removes the category."`
+	IncludeCrossSeeds bool   `json:"includeCrossSeeds,omitempty" doc:"Also move the cross-seeds of each matching torrent to the category."`
+	GroupID           string `json:"groupId,omitempty" doc:"Change the category of each matching torrent together with the other torrents in its group. A built-in group ID or the id of a group in 'conditions.grouping'."`
+
 	BlockIfCrossSeedInCategories []string       `json:"blockIfCrossSeedInCategories,omitempty" doc:"Skip a torrent when one of its cross-seeds is in one of these categories."`
 	Condition                    *RuleCondition `json:"condition,omitempty" doc:"Optional. When set, the action applies only to torrents that also match this condition. All running actions of a rule must have the same condition, or all must have none."`
 }
@@ -962,6 +1021,24 @@ type MoveAction struct {
 	GroupID          string         `json:"groupId,omitempty" doc:"Move each matching torrent together with the other torrents in its group. A built-in group ID or the id of a group in 'conditions.grouping'."`
 	Atomic           string         `json:"atomic,omitempty" doc:"With 'groupId': 'all' moves the group only when every torrent in it matches."`
 	Condition        *RuleCondition `json:"condition,omitempty" doc:"Optional. When set, the action applies only to torrents that also match this condition. All running actions of a rule must have the same condition, or all must have none."`
+}
+
+const MinSkipSmallFilesBytes int64 = 1024 * 1024
+
+type SkipSmallFilesAction struct {
+	Enabled      bool           `json:"enabled" doc:"Whether the action runs."`
+	MaxSizeBytes int64          `json:"maxSizeBytes" doc:"Files under this size are set to 'Do not download'. In bytes, at least 1048576 when 'enabled' is 'true'."`
+	Condition    *RuleCondition `json:"condition,omitempty" doc:"Optional. When set, the action applies only to torrents that also match this condition."`
+}
+
+func (a *SkipSmallFilesAction) Validate() error {
+	if a == nil {
+		return nil
+	}
+	if a.Enabled && a.MaxSizeBytes < MinSkipSmallFilesBytes {
+		return errors.New("enabled skip small files action requires maxSizeBytes of at least 1 MiB")
+	}
+	return nil
 }
 
 type GroupingConfig struct {
@@ -1093,6 +1170,9 @@ func (ac *ActionConditions) Conditions() iter.Seq[ActionCondition] {
 			return
 		}
 		if ac.Move != nil && !emit("move", ac.Move.Enabled, ac.Move.Condition) {
+			return
+		}
+		if ac.SkipSmallFiles != nil && !emit("skipSmallFiles", ac.SkipSmallFiles.Enabled, ac.SkipSmallFiles.Condition) {
 			return
 		}
 		if ac.ExternalProgram != nil && !emit("externalProgram", ac.ExternalProgram.Enabled, ac.ExternalProgram.Condition) {

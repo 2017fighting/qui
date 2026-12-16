@@ -21,21 +21,23 @@ import (
 )
 
 type runPlan struct {
-	uploadLimits   plannedAction[int64]
-	downloadLimits plannedAction[int64]
-	shareLimits    plannedShareLimits
-	pause          plannedTorrents
-	resume         plannedTorrents
-	recheck        plannedTorrents
-	reannounce     plannedTorrents
-	autoManage     plannedAction[bool]
-	tags           map[string]*tagChange
-	category       plannedAction[string]
-	move           plannedAction[string]
-	programs       []pendingProgramExec
-	exports        []pendingExportToInstance
-	transfers      []pendingTransfer
-	deletions      *deletionSelection
+	uploadLimits        plannedAction[int64]
+	downloadLimits      plannedAction[int64]
+	shareLimits         plannedShareLimits
+	pause               plannedTorrents
+	resume              plannedTorrents
+	recheck             plannedTorrents
+	reannounce          plannedTorrents
+	autoManage          plannedAction[bool]
+	tags                map[string]*tagChange
+	category            plannedAction[string]
+	move                plannedAction[string]
+	programs            []pendingProgramExec
+	exports             []pendingExportToInstance
+	transfers           []pendingTransfer
+	deletions           *deletionSelection
+	skipSmallFiles      map[string]skipSmallFilesPlan
+	skipSmallFilesRules map[string]ruleRef
 }
 
 type RuleSkip struct {
@@ -292,6 +294,8 @@ func (s *Service) buildRunPlan(ctx context.Context, in runPlanInput) runPlan {
 	}
 	plan.category = s.planCategories(ctx, in, categoryTriggers)
 	plan.move = s.planMoves(ctx, in, moveTriggers)
+	plan.skipSmallFiles = skipSmallFilesPlansFor(states, evalCtx, deletions)
+	plan.skipSmallFilesRules = skipSmallFilesRulesFor(plan.skipSmallFiles, states)
 	plan.transfers = transfersAfterExports(transfersAfterMoves(plan.transfers, plan.move.rules), plan.exports)
 	var waitingExports []pendingExportToInstance
 	plan.exports, waitingExports = exportsAfterMoves(plan.exports, plan.move.rules)

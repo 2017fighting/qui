@@ -66,6 +66,14 @@ type migrationFilenameRename struct {
 
 var sharedMigrationFilenameRenames = []migrationFilenameRename{
 	{
+		from: "151_add_delete_plan.sql",
+		to:   "154_add_delete_plan.sql",
+	},
+	{
+		from: "152_add_activity_torrent_skipped_files.sql",
+		to:   "155_add_activity_torrent_skipped_files.sql",
+	},
+	{
 		from: "061_add_notifications.sql",
 		to:   "062_add_notifications.sql",
 	},
@@ -144,6 +152,22 @@ var sqliteMigrationFilenameRenames = []migrationFilenameRename{
 		from: "091_drop_unused_timestamp_indexes.sql",
 		to:   "093_drop_unused_timestamp_indexes.sql",
 	},
+	{
+		from: "106_add_delete_plan.sql",
+		to:   "154_add_delete_plan.sql",
+	},
+	{
+		from: "107_add_delete_plan.sql",
+		to:   "154_add_delete_plan.sql",
+	},
+	{
+		from: "108_add_delete_plan.sql",
+		to:   "154_add_delete_plan.sql",
+	},
+	{
+		from: "111_add_delete_plan.sql",
+		to:   "154_add_delete_plan.sql",
+	},
 }
 
 var postgresMigrationFilenameRenames = []migrationFilenameRename{
@@ -206,6 +230,22 @@ var postgresMigrationFilenameRenames = []migrationFilenameRename{
 	{
 		from: "093_drop_unused_timestamp_indexes.sql",
 		to:   "094_drop_unused_timestamp_indexes.sql",
+	},
+	{
+		from: "107_add_delete_plan.sql",
+		to:   "154_add_delete_plan.sql",
+	},
+	{
+		from: "108_add_delete_plan.sql",
+		to:   "154_add_delete_plan.sql",
+	},
+	{
+		from: "109_add_delete_plan.sql",
+		to:   "154_add_delete_plan.sql",
+	},
+	{
+		from: "112_add_delete_plan.sql",
+		to:   "154_add_delete_plan.sql",
 	},
 }
 
