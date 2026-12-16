@@ -84,8 +84,10 @@ var keyValues = map[string]keyList{
 	"SortingConfig.field":                  {conditionFieldNames(automations.FieldSpec.Sortable), ""},
 	"FieldMultiplierScoreRule.field":       {conditionFieldNames(automations.FieldSpec.Scorable), ""},
 	"FreeSpaceSource.type":                 {[]string{string(models.FreeSpaceSourceQBittorrent), string(models.FreeSpaceSourcePath), string(models.FreeSpaceSourceQbitPath), string(models.FreeSpaceSourceAllowance)}, "FreeSpaceSourceType"},
-	"SortingConfig.type":                   {[]string{string(models.SortingTypeSimple), string(models.SortingTypeScore)}, "SortingType"},
+	"SortingConfig.type":                   {[]string{string(models.SortingTypeSimple), string(models.SortingTypeScore), string(models.SortingTypeKeys)}, "SortingType"},
 	"SortingConfig.direction":              {[]string{string(models.SortDirectionASC), string(models.SortDirectionDESC)}, "SortDirection"},
+	"KeyRule.field":                        {keyFieldNames(), ""},
+	"KeyRule.direction":                    {[]string{string(models.SortDirectionASC), string(models.SortDirectionDESC)}, "SortDirection"},
 	"ScoreRule.type":                       {[]string{string(models.ScoreRuleTypeFieldMultiplier), string(models.ScoreRuleTypeConditional)}, "ScoreRuleType"},
 }
 
@@ -134,6 +136,17 @@ var (
 	quoted        = regexp.MustCompile(`'([^'\s][^']*)'`)
 	markdownChars = "`|<>{}[]*_#\\'"
 )
+
+func keyFieldNames() []string {
+	var names []string
+	for field, spec := range automations.ConditionFields {
+		if !spec.Legacy && field.IsSortableKey() {
+			names = append(names, string(field))
+		}
+	}
+	slices.Sort(names)
+	return names
+}
 
 func conditionFieldNames(keep func(automations.FieldSpec) bool) []string {
 	var names []string

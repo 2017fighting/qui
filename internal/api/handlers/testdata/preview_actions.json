@@ -1,30 +1,68 @@
 [
   {
     "name": "delete alone",
-    "conditions": { "schemaVersion": "1", "delete": { "enabled": true, "mode": "delete" } },
+    "conditions": {
+      "schemaVersion": "1",
+      "delete": {
+        "enabled": true,
+        "mode": "delete"
+      }
+    },
     "expected": "delete"
   },
   {
     "name": "category alone",
-    "conditions": { "schemaVersion": "1", "category": { "enabled": true, "category": "sorted" } },
+    "conditions": {
+      "schemaVersion": "1",
+      "category": {
+        "enabled": true,
+        "category": "sorted"
+      }
+    },
     "expected": "category"
   },
   {
     "name": "tags alone",
-    "conditions": { "schemaVersion": "1", "tags": [{ "enabled": true, "tags": ["sorted"], "mode": "full" }] },
+    "conditions": {
+      "schemaVersion": "1",
+      "tags": [
+        {
+          "enabled": true,
+          "tags": [
+            "sorted"
+          ],
+          "mode": "full"
+        }
+      ]
+    },
     "expected": "tag"
   },
   {
     "name": "a single tag action",
-    "conditions": { "schemaVersion": "1", "tag": { "enabled": true, "tags": ["sorted"], "mode": "full" } },
+    "conditions": {
+      "schemaVersion": "1",
+      "tag": {
+        "enabled": true,
+        "tags": [
+          "sorted"
+        ],
+        "mode": "full"
+      }
+    },
     "expected": "tag"
   },
   {
     "name": "delete and category",
     "conditions": {
       "schemaVersion": "1",
-      "delete": { "enabled": true, "mode": "delete" },
-      "category": { "enabled": true, "category": "sorted" }
+      "delete": {
+        "enabled": true,
+        "mode": "delete"
+      },
+      "category": {
+        "enabled": true,
+        "category": "sorted"
+      }
     },
     "expected": "deleteAndCategory"
   },
@@ -32,8 +70,19 @@
     "name": "delete and tags",
     "conditions": {
       "schemaVersion": "1",
-      "delete": { "enabled": true, "mode": "delete" },
-      "tags": [{ "enabled": true, "tags": ["sorted"], "mode": "full" }]
+      "delete": {
+        "enabled": true,
+        "mode": "delete"
+      },
+      "tags": [
+        {
+          "enabled": true,
+          "tags": [
+            "sorted"
+          ],
+          "mode": "full"
+        }
+      ]
     },
     "expected": "delete"
   },
@@ -41,91 +90,198 @@
     "name": "category and tags",
     "conditions": {
       "schemaVersion": "1",
-      "category": { "enabled": true, "category": "sorted" },
-      "tags": [{ "enabled": true, "tags": ["sorted"], "mode": "full" }]
+      "category": {
+        "enabled": true,
+        "category": "sorted"
+      },
+      "tags": [
+        {
+          "enabled": true,
+          "tags": [
+            "sorted"
+          ],
+          "mode": "full"
+        }
+      ]
     },
     "expected": "category"
   },
   {
     "name": "a blank tag action left out of the payload",
-    "conditions": { "schemaVersion": "1", "pause": { "enabled": true } },
+    "conditions": {
+      "schemaVersion": "1",
+      "pause": {
+        "enabled": true
+      }
+    },
     "expected": "none"
   },
   {
     "name": "only a switched-off tag action",
-    "conditions": { "schemaVersion": "1", "tags": [{ "enabled": false, "tags": ["later"], "mode": "full" }] },
+    "conditions": {
+      "schemaVersion": "1",
+      "tags": [
+        {
+          "enabled": false,
+          "tags": [
+            "later"
+          ],
+          "mode": "full"
+        }
+      ]
+    },
     "expected": "none"
   },
   {
     "name": "switched-off delete and category",
     "conditions": {
       "schemaVersion": "1",
-      "delete": { "enabled": false, "mode": "delete" },
-      "category": { "enabled": false, "category": "sorted" }
+      "delete": {
+        "enabled": false,
+        "mode": "delete"
+      },
+      "category": {
+        "enabled": false,
+        "category": "sorted"
+      }
     },
     "expected": "none"
   },
   {
     "name": "no action",
-    "conditions": { "schemaVersion": "1" },
+    "conditions": {
+      "schemaVersion": "1"
+    },
     "expected": "none"
   },
   {
     "name": "speed limits alone",
-    "conditions": { "schemaVersion": "1", "speedLimits": { "enabled": true, "uploadKiB": 1024 } },
+    "conditions": {
+      "schemaVersion": "1",
+      "speedLimits": {
+        "enabled": true,
+        "uploadKiB": 1024
+      }
+    },
     "expected": "none"
   },
   {
     "name": "share limits alone",
-    "conditions": { "schemaVersion": "1", "shareLimits": { "enabled": true, "ratioLimit": 2 } },
+    "conditions": {
+      "schemaVersion": "1",
+      "shareLimits": {
+        "enabled": true,
+        "ratioLimit": 2
+      }
+    },
     "expected": "none"
   },
   {
     "name": "resume alone",
-    "conditions": { "schemaVersion": "1", "resume": { "enabled": true } },
+    "conditions": {
+      "schemaVersion": "1",
+      "resume": {
+        "enabled": true
+      }
+    },
     "expected": "none"
   },
   {
     "name": "recheck alone",
-    "conditions": { "schemaVersion": "1", "recheck": { "enabled": true } },
+    "conditions": {
+      "schemaVersion": "1",
+      "recheck": {
+        "enabled": true
+      }
+    },
     "expected": "none"
   },
   {
     "name": "reannounce alone",
-    "conditions": { "schemaVersion": "1", "reannounce": { "enabled": true } },
+    "conditions": {
+      "schemaVersion": "1",
+      "reannounce": {
+        "enabled": true
+      }
+    },
     "expected": "none"
   },
   {
     "name": "move alone",
-    "conditions": { "schemaVersion": "1", "move": { "enabled": true, "path": "/data/sorted" } },
+    "conditions": {
+      "schemaVersion": "1",
+      "move": {
+        "enabled": true,
+        "path": "/data/sorted"
+      }
+    },
     "expected": "none"
   },
   {
     "name": "external program alone",
-    "conditions": { "schemaVersion": "1", "externalProgram": { "enabled": true, "programId": 1 } },
+    "conditions": {
+      "schemaVersion": "1",
+      "externalProgram": {
+        "enabled": true,
+        "programId": 1
+      }
+    },
     "expected": "none"
   },
   {
     "name": "auto management alone",
-    "conditions": { "schemaVersion": "1", "autoManagement": { "enabled": true } },
+    "conditions": {
+      "schemaVersion": "1",
+      "autoManagement": {
+        "enabled": true
+      }
+    },
     "expected": "none"
   },
   {
     "name": "export to instance alone",
-    "conditions": { "schemaVersion": "1", "exportToInstance": { "enabled": true, "targetInstanceId": 2, "savePath": "/data" } },
+    "conditions": {
+      "schemaVersion": "1",
+      "exportToInstance": {
+        "enabled": true,
+        "targetInstanceId": 2,
+        "savePath": "/data"
+      }
+    },
     "expected": "none"
   },
   {
     "name": "transfer to instance alone",
-    "conditions": { "schemaVersion": "1", "transferToInstance": { "enabled": true, "targetInstanceId": 2, "savePath": "/data" } },
+    "conditions": {
+      "schemaVersion": "1",
+      "transferToInstance": {
+        "enabled": true,
+        "targetInstanceId": 2,
+        "savePath": "/data"
+      }
+    },
     "expected": "none"
   },
   {
     "name": "a switched-off tags list beside an enabled tag action",
     "conditions": {
       "schemaVersion": "1",
-      "tag": { "enabled": true, "tags": ["sorted"], "mode": "full" },
-      "tags": [{ "enabled": false, "tags": ["later"], "mode": "full" }]
+      "tag": {
+        "enabled": true,
+        "tags": [
+          "sorted"
+        ],
+        "mode": "full"
+      },
+      "tags": [
+        {
+          "enabled": false,
+          "tags": [
+            "later"
+          ],
+          "mode": "full"
+        }
+      ]
     },
     "expected": "none"
   },
@@ -133,7 +289,13 @@
     "name": "an empty tags list beside an enabled tag action",
     "conditions": {
       "schemaVersion": "1",
-      "tag": { "enabled": true, "tags": ["sorted"], "mode": "full" },
+      "tag": {
+        "enabled": true,
+        "tags": [
+          "sorted"
+        ],
+        "mode": "full"
+      },
       "tags": []
     },
     "expected": "tag"
@@ -142,9 +304,34 @@
     "name": "tag and tags with the same entry",
     "conditions": {
       "schemaVersion": "1",
-      "tag": { "enabled": true, "tags": ["sorted"], "mode": "full" },
-      "tags": [{ "enabled": true, "tags": ["sorted"], "mode": "full" }]
+      "tag": {
+        "enabled": true,
+        "tags": [
+          "sorted"
+        ],
+        "mode": "full"
+      },
+      "tags": [
+        {
+          "enabled": true,
+          "tags": [
+            "sorted"
+          ],
+          "mode": "full"
+        }
+      ]
     },
     "expected": "tag"
+  },
+  {
+    "name": "skip small files alone",
+    "conditions": {
+      "schemaVersion": "1",
+      "skipSmallFiles": {
+        "enabled": true,
+        "maxSizeBytes": 1048576
+      }
+    },
+    "expected": "none"
   }
 ]

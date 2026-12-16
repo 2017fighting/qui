@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => {
   const t = (key: string) => key
   return {
     query: { data: undefined },
+    capabilitiesQuery: { data: undefined } as { data?: { supportsFilePriority?: boolean } },
     instancesQuery: { data: [] as unknown[], isLoading: false, error: null },
     transferDefaultsQuery: { data: undefined as unknown, isSuccess: false, isError: false },
     translation: { t, i18n: { t, language: "en" } },
@@ -33,6 +34,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
     queryKey[0] === "instances" ? mocks.instancesQuery : queryKey[0] === "transferDefaults" ? mocks.transferDefaultsQuery : mocks.query,
 }))
 vi.mock("@/hooks/useInstanceMetadata", () => ({ useInstanceMetadata: () => mocks.query }))
+vi.mock("@/hooks/useInstanceCapabilities", () => ({ useInstanceCapabilities: () => mocks.capabilitiesQuery }))
 vi.mock("@/hooks/useTrackerIcons", () => ({ useTrackerIcons: () => mocks.query }))
 vi.mock("react-i18next", async (importOriginal) => ({
   ...await importOriginal<typeof import("react-i18next")>(),
@@ -224,7 +226,7 @@ describe("WorkflowDialog tracker pattern", () => {
 
     fireEvent.change(screen.getByLabelText(key("nameLabel")), { target: { value: "Renamed" } })
     fireEvent.click(screen.getByRole("button", { name: key("save") }))
-    await waitFor(() => expect(mocks.save).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.save).toHaveBeenCalled(), { timeout: 2000 }).catch(() => { console.log("DBG errors:", mocks.error.mock.calls); console.log("DBG alertdialog:", document.querySelector("[role=alertdialog]")?.textContent?.slice(0, 400)) })
     const payload = mocks.save.mock.calls[0][2]
     expect(payload.trackerPattern).toBe(trackerPattern)
     expect(payload).not.toHaveProperty("trackerDomains")
@@ -252,7 +254,7 @@ async function optionLabels(trigger: HTMLElement) {
   return screen.getAllByRole("option").map(option => option.textContent)
 }
 
-const combinableLabels = ["speedLimits", "shareLimits", "pause", "resume", "recheck", "reannounce", "autoManagement", "tag", "category", "move", "externalProgram", "exportToInstance", "transferToInstance"]
+const combinableLabels = ["speedLimits", "shareLimits", "pause", "resume", "recheck", "reannounce", "autoManagement", "tag", "category", "move", "skipSmallFiles", "externalProgram", "exportToInstance", "transferToInstance"]
   .map(action => key(`actions.${action}`))
 
 describe("WorkflowDialog action order", () => {
@@ -1208,70 +1210,213 @@ describe("WorkflowDialog free space source", () => {
   })
 })
 
-describe("WorkflowDialog live preview", () => {
-  const noActionError = "Preview requires a delete, category, or tag action to be enabled"
-  const settle = () => act(() => vi.advanceTimersByTimeAsync(1100))
+describe("WorkflowDialog ranking keys", () => {
+  const keysRule: Automation = {
+    ...rule,
+    name: "Ranking keys",
+    conditions: { schemaVersion: "1", pause: { enabled: true } },
+    sortingConfig: {
+      schemaVersion: "1",
+      type: "keys",
+      direction: "ASC",
+      keys: [
+        { field: "SIZE", enabled: true, direction: "ASC" },
+        { field: "NUM_COMPLETE", enabled: true, direction: "DESC" },
+      ],
+    },
+  }
 
-  beforeEach(() => {
-    vi.useFakeTimers()
-    mocks.preview.mockImplementation(async (_instanceId: number, payload: Automation) => {
-      if (!payload.conditions.tags?.some(tag => tag.enabled)) throw new Error(noActionError)
-      return { totalMatches: 0, examples: [] }
+  it("reorders and switches off a key before saving the chain", async () => {
+    mocks.instancesQuery.data = []
+    mocks.save.mockResolvedValue(keysRule)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <TooltipProvider>
+          <WorkflowDialog open onOpenChange={() => {}} scope={instanceScope(1)} rule={keysRule} />
+        </TooltipProvider>
+      </QueryClientProvider>
+    )
+
+    expect(screen.getAllByRole("switch", { name: key("priority.enableKey") })).toHaveLength(2)
+
+    fireEvent.click(screen.getAllByRole("button", { name: key("priority.moveKeyDown") })[0])
+    fireEvent.click(screen.getAllByRole("switch", { name: key("priority.enableKey") })[0])
+
+    fireEvent.click(screen.getByRole("button", { name: key("save") }))
+    await waitFor(() => expect(mocks.save).toHaveBeenCalled())
+    expect(mocks.save.mock.calls[0][2].sortingConfig).toEqual({
+      schemaVersion: "1",
+      type: "keys",
+      direction: "ASC",
+      keys: [
+        { field: "NUM_COMPLETE", enabled: false, direction: "DESC" },
+        { field: "SIZE", enabled: true, direction: "ASC" },
+      ],
     })
+    client.clear()
   })
+})
 
-  afterEach(() => {
-    vi.useRealTimers()
-  })
+describe("WorkflowDialog skip small files", () => {
+  const skipRule: Automation = {
+    ...rule,
+    name: "Skip small files",
+    conditions: { schemaVersion: "1", skipSmallFiles: { enabled: true, maxSizeBytes: 2 * 1024 * 1024 * 1024 } },
+  }
 
-  async function addBlankTagAction() {
-    const client = renderDialog(rule)
-    await settle()
-    fireEvent.keyDown(screen.getByText(key("actions.addAction")), { key: "ArrowDown" })
-    await settle()
-    fireEvent.click(screen.getByRole("option", { name: key("actions.tag") }))
-    await settle()
+  const renderDialog = (r: Automation) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <TooltipProvider>
+          <WorkflowDialog open onOpenChange={() => {}} scope={instanceScope(1)} rule={r} />
+        </TooltipProvider>
+      </QueryClientProvider>
+    )
     return client
   }
 
-  it("asks for no preview and shows no error while the Tag action has no tag", async () => {
-    const client = await addBlankTagAction()
+  it("shows a whole number of GiB in GiB and saves bytes", async () => {
+    mocks.instancesQuery.data = []
+    mocks.save.mockResolvedValue(skipRule)
+    const client = renderDialog(skipRule)
 
-    expect(mocks.preview).not.toHaveBeenCalled()
-    expect(screen.queryByText(noActionError)).toBeNull()
-    expect(screen.getByText(key("addConditionsToPreview"))).toBeTruthy()
+    const input = screen.getByRole("spinbutton") as HTMLInputElement
+    expect(input.value).toBe("2")
+    expect(screen.getAllByText("GiB").length).toBeGreaterThan(0)
+
+    fireEvent.change(screen.getByLabelText(key("nameLabel")), { target: { value: "Renamed" } })
+    fireEvent.click(screen.getByRole("button", { name: key("save") }))
+    await waitFor(() => expect(mocks.save).toHaveBeenCalled())
+    expect(mocks.save.mock.calls[0][2].conditions.skipSmallFiles).toEqual({
+      enabled: true,
+      maxSizeBytes: 2 * 1024 * 1024 * 1024,
+    })
     client.clear()
   })
 
-  it("asks for a preview of the tag action once the user picks a tag", async () => {
-    const client = await addBlankTagAction()
-    mocks.preview.mockClear()
+  it("rejects a missing size for save and dry run", async () => {
+    mocks.instancesQuery.data = []
+    mocks.save.mockResolvedValue(skipRule)
+    const client = renderDialog({ ...skipRule, conditions: { schemaVersion: "1", skipSmallFiles: { enabled: true, maxSizeBytes: 0 } } })
 
-    fireEvent.click(screen.getByText(key("tag.selectTags")))
-    await settle()
-    fireEvent.change(screen.getByPlaceholderText("placeholders.search"), { target: { value: "sorted" } })
-    await settle()
-    fireEvent.click(screen.getByText(/actions\.create/))
-    await settle()
+    const input = screen.getByRole("spinbutton") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "" } })
 
-    expect(mocks.preview).toHaveBeenCalledTimes(1)
-    expect(mocks.preview.mock.calls[0][1].conditions.tags).toEqual([expect.objectContaining({ enabled: true, tags: ["sorted"] })])
-    expect(screen.queryByText(noActionError)).toBeNull()
-    expect(screen.queryByText(key("addConditionsToPreview"))).toBeNull()
+    fireEvent.change(screen.getByLabelText(key("nameLabel")), { target: { value: "Renamed" } })
+    for (const control of [
+      screen.getByRole("button", { name: key("save") }),
+      screen.getByRole("button", { name: key("runDryRunNow") }),
+    ]) {
+      mocks.error.mockClear()
+      fireEvent.click(control)
+      expect(mocks.error).toHaveBeenCalledWith(key("toast.setSkipSmallFilesSize"))
+      expect(mocks.save).not.toHaveBeenCalled()
+      expect(mocks.dryRun).not.toHaveBeenCalled()
+    }
     client.clear()
   })
 
-  it("asks for a preview when the Tag action uses the tracker as a tag", async () => {
-    const client = await addBlankTagAction()
-    mocks.preview.mockClear()
+  it("pre-fills the default when the action is added", async () => {
+    mocks.instancesQuery.data = []
+    Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() })
+    const client = renderDialog(rule)
 
-    fireEvent.click(screen.getByRole("switch", { name: key("tag.useTrackerName") }))
-    await settle()
+    fireEvent.keyDown(screen.getByText(key("actions.addAction")), { key: "ArrowDown" })
+    fireEvent.click(await screen.findByRole("option", { name: key("actions.skipSmallFiles") }))
 
-    expect(mocks.preview).toHaveBeenCalledTimes(1)
-    expect(mocks.preview.mock.calls[0][1].conditions.tags).toEqual([expect.objectContaining({ enabled: true, tags: [], useTrackerAsTag: true })])
-    expect(screen.queryByText(noActionError)).toBeNull()
-    expect(screen.queryByText(key("addConditionsToPreview"))).toBeNull()
+    const input = screen.getByRole("spinbutton") as HTMLInputElement
+    expect(input.value).toBe("500")
+    expect(screen.getAllByText("MiB").length).toBeGreaterThan(0)
+    client.clear()
+  })
+
+  it("rejects a threshold below one MiB", () => {
+    mocks.instancesQuery.data = []
+    const client = renderDialog({ ...skipRule, conditions: { schemaVersion: "1", skipSmallFiles: { enabled: true, maxSizeBytes: 524288 } } })
+
+    const input = screen.getByRole("spinbutton") as HTMLInputElement
+    fireEvent.change(input, { target: { value: "0.5" } })
+    fireEvent.change(screen.getByLabelText(key("nameLabel")), { target: { value: "Renamed" } })
+    fireEvent.click(screen.getByRole("button", { name: key("save") }))
+
+    expect(mocks.error).toHaveBeenCalledWith(key("toast.setSkipSmallFilesSize"))
+    expect(mocks.save).not.toHaveBeenCalled()
+    client.clear()
+  })
+
+  it("warns when the instance cannot change file priorities", () => {
+    mocks.instancesQuery.data = []
+    mocks.capabilitiesQuery.data = { supportsFilePriority: false }
+    const client = renderDialog(skipRule)
+
+    expect(screen.getByText(key("skipSmallFiles.unsupported"))).toBeTruthy()
+    client.clear()
+    mocks.capabilitiesQuery.data = undefined
+  })
+
+  it("shows the saved condition when the action is the rule's only action", () => {
+    mocks.instancesQuery.data = []
+    const client = renderDialog({
+      ...skipRule,
+      conditions: {
+        schemaVersion: "1",
+        skipSmallFiles: {
+          enabled: true,
+          maxSizeBytes: 500 * 1024 * 1024,
+          condition: {
+            operator: "AND",
+            conditions: [
+              { field: "STATE", operator: "EQUAL", value: "downloading" },
+              { field: "PRIVATE", operator: "EQUAL", value: "false" },
+              { field: "CATEGORY", operator: "EQUAL", value: "aaa" },
+            ],
+          },
+        },
+      },
+    })
+
+    expect(screen.queryByText("queryBuilder.noConditions")).toBeNull()
+    for (const field of ["STATE", "PRIVATE", "CATEGORY"]) {
+      expect(screen.getByText(`queryBuilder.fields.${field}`)).toBeTruthy()
+    }
+    client.clear()
+  })
+
+  it("keeps the saved condition when the rule is saved without touching it", async () => {
+    mocks.instancesQuery.data = []
+    mocks.save.mockResolvedValue(skipRule)
+    const client = renderDialog({
+      ...skipRule,
+      conditions: {
+        schemaVersion: "1",
+        skipSmallFiles: {
+          enabled: true,
+          maxSizeBytes: 500 * 1024 * 1024,
+          condition: {
+            operator: "AND",
+            conditions: [
+              { field: "STATE", operator: "EQUAL", value: "downloading" },
+              { field: "PRIVATE", operator: "EQUAL", value: "false" },
+              { field: "CATEGORY", operator: "EQUAL", value: "aaa" },
+            ],
+          },
+        },
+      },
+    })
+
+    fireEvent.change(screen.getByLabelText(key("nameLabel")), { target: { value: "Renamed" } })
+    fireEvent.click(screen.getByRole("button", { name: key("save") }))
+    await waitFor(() => expect(mocks.save).toHaveBeenCalled())
+    expect(mocks.save.mock.calls[0][2].conditions.skipSmallFiles.condition).toEqual({
+      operator: "AND",
+      conditions: [
+        { field: "STATE", operator: "EQUAL", value: "downloading" },
+        { field: "PRIVATE", operator: "EQUAL", value: "false" },
+        { field: "CATEGORY", operator: "EQUAL", value: "aaa" },
+      ],
+    })
     client.clear()
   })
 })

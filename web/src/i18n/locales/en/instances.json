@@ -564,6 +564,7 @@
         "externalProgram": "External program",
         "dryRun": "Dry-run",
         "exportToInstance": "Export to instance",
+        "skipSmallFiles": "Skip small files",
         "transferToInstance": "Transfer to instance",
         "ruleSkipped": "Rule not run",
         "deleteWaiting": "Waiting to delete",
@@ -622,6 +623,10 @@
         "exportedDryRun_other": "{{count}} torrents would be exported",
         "exportFailed_one": "{{count}} torrent failed to export",
         "exportFailed_other": "{{count}} torrents failed to export",
+        "skippedSmallFiles_one": "{{count}} torrent: {{files}} files set to do not download",
+        "skippedSmallFiles_other": "{{count}} torrents: {{files}} files set to do not download",
+        "skippedSmallFilesDryRun_one": "{{count}} torrent would have {{files}} files set to do not download",
+        "skippedSmallFilesDryRun_other": "{{count}} torrents would have {{files}} files set to do not download",
         "transferredDryRun_one": "{{count}} torrent would be transferred",
         "transferredDryRun_other": "{{count}} torrents would be transferred",
         "transferLinkedFiles_one": "{{count}} file is already on {{target}}. qui would link it, or copy it if the link fails.",
@@ -980,6 +985,125 @@
       "deleteItems_one": "Delete {{count}} item ({{size}})",
       "deleteItems_other": "Delete {{count}} items ({{size}})"
     },
+    "deletePlan": {
+      "cancel": "Cancel",
+      "back": "Back",
+      "close": "Close",
+      "statusLabels": {
+        "pending": "Waiting for sync",
+        "planning": "Planning",
+        "preview_ready": "Ready for review",
+        "deleting": "Deleting",
+        "completed": "Completed",
+        "failed": "Failed",
+        "canceled": "Canceled",
+        "unknown": "Unknown"
+      },
+      "excludeReasons": {
+        "incomplete": "A member is still downloading",
+        "no_delete_tag": "A member carries the no_delete tag",
+        "partial_overlap": "Shares only part of its files with another torrent",
+        "unreadable_files": "Its file list cannot be read",
+        "nested_path": "Its content path nests with another torrent's",
+        "unknown": "Excluded by a delete protection",
+        "members_changed": "Its members changed since the plan was built"
+      }
+    },
+    "deletePlanHistory": {
+      "title": "Plan history",
+      "description": "The plan this run built, read-only.",
+      "view": "View",
+      "viewRun": "View run {{id}}",
+      "removed": "Removed",
+      "noKeys": "No ranking keys recorded",
+      "disabledKey": "{{key}} (off)",
+      "enabled": "Yes",
+      "disabled": "No"
+    },
+    "deletePlanOverview": {
+      "history": "History",
+      "title": "Delete Plan",
+      "tooltip": "Builds a one-shot plan that removes whole content groups until it reaches the target size. Nothing is removed until you confirm.",
+      "description": "Reclaim a chosen amount of space from one instance.",
+      "noInstancesDescription": "No instances configured. Add one in Settings to use this service.",
+      "newPlan": "New Plan",
+      "viewPlan": "View Plan",
+      "activePlan": "Plan in progress",
+      "noPlanYet": "No plan built yet.",
+      "progress": "Removed {{removed}} of {{planned}}",
+      "deleting": "Deleting the plan...",
+      "completedResult": "Removed {{removed}}.",
+      "failedResult": "The plan failed.",
+      "canceledResult": "Canceled before deletion started.",
+      "toast": {
+        "planStartFailed": "Failed to create the delete plan",
+        "planCanceled": "Delete plan canceled",
+        "cancelFailed": "Failed to cancel the delete plan"
+      }
+    },
+    "deletePlanWizard": {
+      "title": "New Delete Plan",
+      "description": "The plan is built for one instance and frozen for review. Nothing is removed until you confirm.",
+      "instance": "Instance",
+      "targetLabel": "Target size",
+      "targetPlaceholder": "10",
+      "buildPlan": "Build Plan",
+      "reviewAndConfirm": "Review and Confirm",
+      "conflict": "A plan is already active for this instance. Cancel it before you build a new one.",
+      "targetRequired": "Enter a target size greater than zero.",
+      "waitingTitle": "Waiting for fresh sync data",
+      "waitingDescription": "The plan starts once the instance's torrent list is no longer than two minutes old.",
+      "planning": "Building the plan...",
+      "loadFailed": "Failed to load the plan.",
+      "keysTitle": "Ranking keys",
+      "keysDescription": "Groups leave in this order. Switch a key off to stop it deciding the order.",
+      "enableKey": "Enable key",
+      "moveKeyUp": "Move key up",
+      "moveKeyDown": "Move key down",
+      "directionAsc": "Asc",
+      "directionDesc": "Desc",
+      "notSortableField": "Not a ranking key",
+      "removeDeadGroups": "Remove dead groups first",
+      "removeDeadGroupsDescription": "Groups with no seeding member leave whatever the target is. Their bytes do not count toward the target."
+    },
+    "deletePlanPreview": {
+      "target": "Target",
+      "planned": "Planned reclaim",
+      "overshoot": "Overshoot",
+      "targetNotReached": "The target cannot be reached: every available group is already included.",
+      "belowTarget": "The plan is below the target by {{shortfall}}.",
+      "refill": "Refill",
+      "refilled": "Plan refilled. New overshoot: {{overshoot}}.",
+      "refillFailed": "Failed to refill the plan",
+      "untickGroup": "Untick this group",
+      "untickFailed": "Failed to update the plan",
+      "includedGroups": "Planned groups: {{count}}",
+      "excludedGroups": "Excluded groups: {{count}}",
+      "contentPath": "Content path",
+      "size": "Size",
+      "membersColumn": "Members",
+      "memberName": "Name",
+      "memberState": "State",
+      "memberProgress": "Progress",
+      "reason": "Reason",
+      "noGroups": "The plan has no groups.",
+      "loading": "Loading the plan...",
+      "exportCSV": "Export CSV",
+      "exported": "Exported the plan as CSV",
+      "exportFailed": "Failed to export the plan",
+      "ranking": "Ranking",
+      "decidingKey": "Deciding key",
+      "deadGroups": "Dead groups: {{count}}",
+      "deadTotal": "Dead total: {{total}}"
+    },
+    "deletePlanConfirm": {
+      "title": "Confirm the Delete Plan",
+      "description": "Review what the plan removes before it starts.",
+      "otherInstances": "Only this instance is checked. Other instances are not checked.",
+      "confirm": "Confirm and Delete",
+      "deadTotal": "Dead groups: {{dead}}",
+      "startFailed": "Failed to start the deletion"
+    },
     "orphanScanSettings": {
       "settingsTitle": "Settings",
       "enabled": "Enabled",
@@ -1119,12 +1243,17 @@
         "auto_managed": "Auto managed",
         "dry_run_no_match": "Dry-run (no match)",
         "exported_to_instance": "Export to instance",
+        "skipped_small_files": "Skip small files",
+        "skip_small_files_failed": "Skip small files failed",
         "transferred_to_instance": "Transfer to instance",
         "rule_skipped": "Rule not run",
         "delete_waiting": "Dry-run (waiting to delete)",
         "unregistered_wait_started": "Started waiting to delete",
         "unregistered_wait_ended": "No longer waiting to delete"
-      }
+      },
+      "skippedFiles": "Do not download",
+      "skippedFilesMore": "+{{more}} more",
+      "skippedAllBelow": "Left alone: every file is under the size"
     },
     "reannounceOverview": {
       "title": "Reannounce",
@@ -1309,12 +1438,19 @@
         "types": {
           "default": "Oldest First (Default)",
           "simple": "Simple Sort",
-          "score": "Custom Score"
+          "score": "Custom Score",
+          "keys": "Ranking Keys"
         },
         "sortBy": "Sort by",
         "asc": "Asc",
         "desc": "Desc",
         "scoreRules": "Score Rules",
+        "keys": "Ranking Keys",
+        "addKey": "Add Key",
+        "enableKey": "Enable key",
+        "moveKeyUp": "Move key up",
+        "moveKeyDown": "Move key down",
+        "removeKey": "Remove key",
         "lowToHigh": "Low to High",
         "highToLow": "High to Low",
         "fieldMultiplier": "Field Multiplier",
@@ -1324,6 +1460,7 @@
         "addBonus": "Add Bonus",
         "notSupportedForSimpleSort": "Not supported for simple sorting",
         "notSupportedForScoreMultiplier": "Not supported for score multipliers",
+        "notSupportedForKey": "Not supported for ranking keys",
         "removeScoreRule": "Remove score rule"
       },
       "conditionsLabel": "Conditions (optional)",
@@ -1347,6 +1484,7 @@
         "move": "Move",
         "externalProgram": "Run external program",
         "exportToInstance": "Export to instance",
+        "skipSmallFiles": "Skip small files",
         "transferToInstance": "Transfer to instance",
         "deleteRunsAlone": "Delete runs alone. Remove the other actions first.",
         "transferWaitsForDefaults": "Loading the values from Settings > Transfers…",
@@ -1443,6 +1581,12 @@
         "errors": {
           "mustBeAbsolute": "Must be an absolute path, for example /data/archive or D:\\Archive."
         }
+      },
+      "skipSmallFiles": {
+        "maxSize": "Maximum file size",
+        "description": "Files under this size are set to \"Do not download\". They stay in the file list, already downloaded files are not deleted, and a torrent whose every file is under this size is left alone.",
+        "missingFilesNote": "Skipped files count as missing for the \"Has missing files\" condition, and an exported torrent downloads them in full on the target instance.",
+        "unsupported": "This instance's qBittorrent does not support file priorities; Web API 2.2.0 or newer is required."
       },
       "templateHelp": {
         "absolutePath": "Must be an absolute path. Values go inside it, for example",
@@ -1636,6 +1780,8 @@
           "externalProgram": "External program",
           "noMatches": "No matches",
           "exportedToInstance": "Export to instance",
+          "skippedSmallFiles": "Skip small files",
+          "skipSmallFilesFailed": "Skip small files failed",
           "transferredToInstance": "Transfer to instance",
           "ruleSkipped": "Rule not run",
           "deleteWaiting": "Waiting to delete"
@@ -1658,6 +1804,10 @@
           "impacted": "{{count}} torrent impacted",
           "impacted_other": "{{count}} torrents impacted",
           "completed": "Dry-run completed",
+          "skippedSmallFiles_one": "{{count}} torrent would have files set to do not download ({{files}} files)",
+          "skippedSmallFilesAllBelow_one": "{{count}} torrent left alone, every file is under the size",
+          "skippedSmallFiles_other": "{{count}} torrents would have files set to do not download ({{files}} files)",
+          "skippedSmallFilesAllBelow_other": "{{count}} torrents left alone, every file is under the size",
           "deleteWaiting_one": "{{count}} torrent would wait to be deleted",
           "deleteWaiting_other": "{{count}} torrents would wait to be deleted"
         }
@@ -1686,6 +1836,7 @@
         "pathSourceUnsupportedWindows": "Path-based free space source is not supported on Windows. Switched to qBittorrent default.",
         "qbitPathSourceUnsupported": "This instance cannot report free space at a path. Switched to the default source.",
         "addScoreRule": "Add at least one score rule for Score sorting",
+        "addRankingKey": "Add at least one ranking key for Keys sorting",
         "fieldMultiplierInvalid": "Field multiplier must be a valid number",
         "conditionalScoreInvalid": "Conditional score must be a valid number",
         "setSpeedLimit": "Set at least one speed limit",
@@ -1700,7 +1851,8 @@
         "groupIdInvalid": "Group ID must contain only alphanumeric characters and underscores",
         "selectGroupKey": "Select at least one key",
         "groupExists": "A group with this ID already exists",
-        "customGroupAdded": "Custom group added"
+        "customGroupAdded": "Custom group added",
+        "setSkipSmallFilesSize": "Enter a file size of at least 1 MiB for Skip small files"
       },
       "trackerMatchInclude": "Include",
       "trackerMatchExclude": "Exclude",
@@ -2453,5 +2605,9 @@
       "magnet": "Magnet",
       "satellite": "Satellite"
     }
+  },
+  "passwordBanner": {
+    "title": "Password issues detected",
+    "description": "Some instances cannot decrypt their saved passwords, likely due to a configuration change. Check the affected instances below to resolve this issue."
   }
 }

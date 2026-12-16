@@ -18,6 +18,7 @@ import (
 
 	"github.com/autobrr/qui/internal/fsops"
 	"github.com/autobrr/qui/internal/models"
+	"github.com/autobrr/qui/internal/services/ranking"
 	"github.com/autobrr/qui/pkg/pathcmp"
 	"github.com/autobrr/qui/pkg/pathutil"
 )
@@ -94,6 +95,9 @@ type torrentDesiredState struct {
 
 	transferToInstance     *models.TransferToInstanceAction
 	transferToInstanceRule ruleRef
+
+	skipSmallFiles     *models.SkipSmallFilesAction
+	skipSmallFilesRule ruleRef
 }
 
 type ruleRef struct {
@@ -141,13 +145,15 @@ type ruleRunStats struct {
 	ExportToInstanceConditionNotMet  int
 	TransferApplied                  int
 	TransferConditionNotMet          int
+	SkipSmallFilesApplied            int
+	SkipSmallFilesConditionNotMet    int
 }
 
 func (s *ruleRunStats) totalApplied() int {
 	if s == nil {
 		return 0
 	}
-	return s.SpeedApplied + s.ShareApplied + s.PauseApplied + s.ResumeApplied + s.RecheckApplied + s.ReannounceApplied + s.AutoManageApplied + s.TagConditionMet + s.CategoryApplied + s.DeleteApplied + s.MoveApplied + s.ExternalProgramApplied + s.ExportToInstanceApplied + s.TransferApplied
+	return s.SpeedApplied + s.ShareApplied + s.PauseApplied + s.ResumeApplied + s.RecheckApplied + s.ReannounceApplied + s.AutoManageApplied + s.TagConditionMet + s.CategoryApplied + s.DeleteApplied + s.MoveApplied + s.ExternalProgramApplied + s.ExportToInstanceApplied + s.TransferApplied + s.SkipSmallFilesApplied
 }
 
 func getOrCreateRuleStats(m map[int]*ruleRunStats, rule *models.Automation) *ruleRunStats {
@@ -591,6 +597,21 @@ func processRuleForTorrent(rule *models.Automation, torrent qbt.Torrent, state *
 		}
 	}
 
+	if conditions.SkipSmallFiles != nil && conditions.SkipSmallFiles.Enabled && conditions.SkipSmallFiles.MaxSizeBytes > 0 {
+		shouldApply := conditions.SkipSmallFiles.Condition == nil ||
+			EvaluateConditionWithContext(conditions.SkipSmallFiles.Condition, torrent, evalCtx, 0)
+
+		if shouldApply {
+			if stats != nil {
+				stats.SkipSmallFilesApplied++
+			}
+			state.skipSmallFiles = conditions.SkipSmallFiles
+			state.skipSmallFilesRule = ruleRef{id: rule.ID, name: rule.Name}
+		} else if stats != nil {
+			stats.SkipSmallFilesConditionNotMet++
+		}
+	}
+
 	if conditions.Move != nil && conditions.Move.Enabled && !state.moveTakenFrom(rule) {
 		evaluateMoveAction(rule, conditions.Move, torrent, evalCtx, crossSeeds, stats, state)
 	}
@@ -1004,7 +1025,8 @@ func hasActions(state *torrentDesiredState) bool {
 		state.shouldMove ||
 		state.externalProgramID != nil ||
 		state.exportToInstance != nil ||
-		state.transferToInstance != nil
+		state.transferToInstance != nil ||
+		state.skipSmallFiles != nil
 }
 
 func selectTrackerTag(domains []string, useDisplayName bool, evalCtx *EvalContext) string {
@@ -1181,12 +1203,31 @@ func SortTorrents(torrents []*qbt.Torrent, config *models.SortingConfig, evalCtx
 					return fmt.Errorf("score rule %d: unknown type %s", i, r.Type)
 				}
 			}
+		case models.SortingTypeKeys:
+			if len(config.Keys) == 0 {
+				return errors.New("keys sort requires at least one key")
+			}
+			for i, k := range config.Keys {
+				if !k.Field.IsSortableKey() {
+					return fmt.Errorf("keys sort key %d: unsupported sort field: %s", i, k.Field)
+				}
+				if k.Direction != models.SortDirectionASC && k.Direction != models.SortDirectionDESC {
+					return fmt.Errorf("keys sort key %d: invalid direction: %s", i, k.Direction)
+				}
+			}
 		default:
 			return fmt.Errorf("unsupported sorting type: %s", config.Type)
 		}
 		if err := sortFieldsError(config, "unsupported sort field"); err != nil {
 			return err
 		}
+	}
+
+	if config != nil && config.Type == models.SortingTypeKeys {
+		ranking.SortByKeys(torrents, config.Keys, func(t *qbt.Torrent) []ranking.Value {
+			return torrentKeyValues(*t, config.Keys, evalCtx)
+		}, func(t *qbt.Torrent) string { return t.Hash })
+		return nil
 	}
 
 	var scores map[string]float64
@@ -1207,6 +1248,38 @@ func SortTorrents(torrents []*qbt.Torrent, config *models.SortingConfig, evalCtx
 	})
 
 	return nil
+}
+
+func torrentKeyValues(t qbt.Torrent, keys []models.KeyRule, evalCtx *EvalContext) []ranking.Value {
+	values := make([]ranking.Value, len(keys))
+	for i, key := range keys {
+		spec := ConditionFields[key.Field]
+		switch {
+		case key.Field == models.FieldGroupSize:
+			values[i] = ranking.Value{Number: float64(activeGroupSize(evalCtx, t.Hash))}
+		case key.Field == models.FieldPrivate:
+			values[i] = ranking.Value{Number: boolValue(t.Private)}
+		case spec.Sort.Text != nil:
+			values[i] = ranking.Value{Text: spec.Sort.Text(t), IsText: true}
+		case spec.Sort.Number != nil:
+			values[i] = ranking.Value{Number: spec.Sort.Number(t, evalCtx)}
+		}
+	}
+	return values
+}
+
+func activeGroupSize(evalCtx *EvalContext, hash string) int {
+	if evalCtx == nil || evalCtx.activeGroupIndex == nil {
+		return 0
+	}
+	return evalCtx.activeGroupIndex.SizeForHash(hash)
+}
+
+func boolValue(value bool) float64 {
+	if value {
+		return 1
+	}
+	return 0
 }
 
 func compareTorrents(t1, t2 qbt.Torrent, config *models.SortingConfig, sortValue SortValue, scores map[string]float64, evalCtx *EvalContext) bool {

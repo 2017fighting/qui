@@ -564,6 +564,7 @@
         "externalProgram": "Programa externo",
         "dryRun": "Simulação (Dry-run)",
         "exportToInstance": "Exportar",
+        "skipSmallFiles": "Ignorar arquivos pequenos",
         "transferToInstance": "Transferir para instância",
         "ruleSkipped": "Regra não executada",
         "deleteWaiting": "Aguardando exclusão",
@@ -622,6 +623,10 @@
         "exportedDryRun_other": "{{count}} torrents seriam exportados",
         "exportFailed_one": "{{count}} falha ao exportar",
         "exportFailed_other": "{{count}} falhas ao exportar",
+        "skippedSmallFiles_one": "{{count}} torrent: {{files}} arquivos definidos como não baixar",
+        "skippedSmallFiles_other": "{{count}} torrents: {{files}} arquivos definidos como não baixar",
+        "skippedSmallFilesDryRun_one": "{{count}} torrent teria {{files}} arquivos definidos como não baixar",
+        "skippedSmallFilesDryRun_other": "{{count}} torrents teriam {{files}} arquivos definidos como não baixar",
         "transferredDryRun_one": "{{count}} torrent seria transferido",
         "transferredDryRun_other": "{{count}} torrents seriam transferidos",
         "transferLinkedFiles_one": "{{count}} arquivo já está em {{target}}. O qui o vincularia, ou o copiaria se o vínculo falhasse.",
@@ -980,6 +985,125 @@
       "deleteItems_one": "Excluir {{count}} item ({{size}})",
       "deleteItems_other": "Excluir {{count}} itens ({{size}})"
     },
+    "deletePlan": {
+      "cancel": "Cancelar",
+      "back": "Voltar",
+      "close": "Fechar",
+      "statusLabels": {
+        "pending": "Aguardando sincronização",
+        "planning": "Planejando",
+        "preview_ready": "Pronto para revisão",
+        "deleting": "Excluindo",
+        "completed": "Concluído",
+        "failed": "Falhou",
+        "canceled": "Cancelado",
+        "unknown": "Desconhecido"
+      },
+      "excludeReasons": {
+        "incomplete": "Um membro ainda está baixando",
+        "no_delete_tag": "Um membro tem a tag no_delete",
+        "partial_overlap": "Compartilha apenas parte dos arquivos com outro torrent",
+        "unreadable_files": "A lista de arquivos não pode ser lida",
+        "nested_path": "O caminho de conteúdo está aninhado com o de outro torrent",
+        "unknown": "Excluído por uma proteção de exclusão",
+        "members_changed": "Seus membros mudaram desde que o plano foi criado"
+      }
+    },
+    "deletePlanHistory": {
+      "title": "Histórico de planos",
+      "description": "O plano que esta execução criou, somente leitura.",
+      "view": "Ver",
+      "viewRun": "Ver execução {{id}}",
+      "removed": "Removido",
+      "noKeys": "Nenhuma chave de classificação registrada",
+      "disabledKey": "{{key}} (desativada)",
+      "enabled": "Sim",
+      "disabled": "Não"
+    },
+    "deletePlanOverview": {
+      "history": "Histórico",
+      "title": "Plano de exclusão",
+      "tooltip": "Cria um plano único que remove grupos de conteúdo inteiros até atingir o tamanho alvo. Nada é removido antes da confirmação.",
+      "description": "Recupere uma quantidade de espaço escolhida de uma instância.",
+      "noInstancesDescription": "Nenhuma instância configurada. Adicione uma nas configurações para usar este serviço.",
+      "newPlan": "Novo plano",
+      "viewPlan": "Ver plano",
+      "activePlan": "Plano em andamento",
+      "noPlanYet": "Nenhum plano criado ainda.",
+      "progress": "{{removed}} de {{planned}} removidos",
+      "deleting": "Excluindo o plano...",
+      "completedResult": "{{removed}} removidos.",
+      "failedResult": "O plano falhou.",
+      "canceledResult": "Cancelado antes do início da exclusão.",
+      "toast": {
+        "planStartFailed": "Falha ao criar o plano de exclusão",
+        "planCanceled": "Plano de exclusão cancelado",
+        "cancelFailed": "Falha ao cancelar o plano de exclusão"
+      }
+    },
+    "deletePlanWizard": {
+      "title": "Novo plano de exclusão",
+      "description": "O plano é criado para uma instância e congelado para revisão. Nada é removido antes da confirmação.",
+      "instance": "Instância",
+      "targetLabel": "Tamanho alvo",
+      "targetPlaceholder": "10",
+      "buildPlan": "Criar plano",
+      "reviewAndConfirm": "Revisar e confirmar",
+      "conflict": "Já existe um plano ativo para esta instância. Cancele-o antes de criar um novo.",
+      "targetRequired": "Informe um tamanho alvo maior que zero.",
+      "waitingTitle": "Aguardando dados de sincronização recentes",
+      "waitingDescription": "O plano começa quando a lista de torrents da instância tem no máximo dois minutos.",
+      "planning": "Criando o plano...",
+      "loadFailed": "Falha ao carregar o plano.",
+      "keysTitle": "Chaves de classificação",
+      "keysDescription": "Os grupos saem nesta ordem. Desative uma chave para que ela deixe de decidir a ordem.",
+      "enableKey": "Ativar chave",
+      "moveKeyUp": "Mover chave para cima",
+      "moveKeyDown": "Mover chave para baixo",
+      "directionAsc": "Ascendente",
+      "directionDesc": "Descendente",
+      "notSortableField": "Não é uma chave de classificação",
+      "removeDeadGroups": "Remover grupos mortos primeiro",
+      "removeDeadGroupsDescription": "Grupos sem membro semeando saem independentemente da meta. Seus bytes não contam para a meta."
+    },
+    "deletePlanPreview": {
+      "target": "Alvo",
+      "planned": "Recuperação planejada",
+      "overshoot": "Excedente",
+      "targetNotReached": "O alvo não pode ser atingido: todos os grupos disponíveis já estão incluídos.",
+      "belowTarget": "O plano está {{shortfall}} abaixo do alvo.",
+      "refill": "Completar",
+      "refilled": "Plano completado. Novo excedente: {{overshoot}}.",
+      "refillFailed": "Falha ao completar o plano",
+      "untickGroup": "Desmarcar este grupo",
+      "untickFailed": "Falha ao atualizar o plano",
+      "includedGroups": "Grupos planejados: {{count}}",
+      "excludedGroups": "Grupos excluídos: {{count}}",
+      "contentPath": "Caminho do conteúdo",
+      "size": "Tamanho",
+      "membersColumn": "Membros",
+      "memberName": "Nome",
+      "memberState": "Estado",
+      "memberProgress": "Progresso",
+      "reason": "Motivo",
+      "noGroups": "O plano não tem grupos.",
+      "loading": "Carregando o plano...",
+      "exportCSV": "Exportar CSV",
+      "exported": "Plano exportado como CSV",
+      "exportFailed": "Falha ao exportar o plano",
+      "ranking": "Classificação",
+      "decidingKey": "Chave decisiva",
+      "deadGroups": "Grupos mortos: {{count}}",
+      "deadTotal": "Total morto: {{total}}"
+    },
+    "deletePlanConfirm": {
+      "title": "Confirmar o plano de exclusão",
+      "description": "Revise o que o plano remove antes de iniciar.",
+      "otherInstances": "Somente esta instância é verificada. As outras instâncias não são verificadas.",
+      "confirm": "Confirmar e excluir",
+      "deadTotal": "Grupos mortos: {{dead}}",
+      "startFailed": "Falha ao iniciar a exclusão"
+    },
     "orphanScanSettings": {
       "settingsTitle": "Configurações",
       "enabled": "Ativado",
@@ -1119,12 +1243,17 @@
         "auto_managed": "Gerenciamento Automático",
         "dry_run_no_match": "Simulação (Sem correspondência)",
         "exported_to_instance": "Exportado",
+        "skipped_small_files": "Ignorar arquivos pequenos",
+        "skip_small_files_failed": "Falha ao ignorar arquivos pequenos",
         "transferred_to_instance": "Transferir para instância",
         "rule_skipped": "Regra não executada",
         "delete_waiting": "Simulação (aguardando exclusão)",
         "unregistered_wait_started": "Começou a aguardar exclusão",
         "unregistered_wait_ended": "Não aguarda mais exclusão"
-      }
+      },
+      "skippedFiles": "Não baixar",
+      "skippedFilesMore": "+{{more}} mais",
+      "skippedAllBelow": "Não alterado: todos os arquivos estão abaixo do tamanho"
     },
     "reannounceOverview": {
       "title": "Reanúncio Automático",
@@ -1309,12 +1438,19 @@
         "types": {
           "default": "Padrão (Mais antigos primeiro)",
           "simple": "Ordenação Simples",
-          "score": "Métricas Baseadas em Pontos (Score)"
+          "score": "Métricas Baseadas em Pontos (Score)",
+          "keys": "Chaves de Classificação"
         },
         "sortBy": "Ordenar por",
         "asc": "Ascendente",
         "desc": "Descendente",
         "scoreRules": "Regras de Pontuação",
+        "keys": "Chaves de Classificação",
+        "addKey": "Adicionar Chave",
+        "enableKey": "Ativar chave",
+        "moveKeyUp": "Mover chave para cima",
+        "moveKeyDown": "Mover chave para baixo",
+        "removeKey": "Remover chave",
         "lowToHigh": "Mais fraco ao mais forte",
         "highToLow": "Mais forte ao mais fraco",
         "fieldMultiplier": "Multiplicadores",
@@ -1324,6 +1460,7 @@
         "addBonus": "Adicionar Bônus",
         "notSupportedForSimpleSort": "Não suportado na ordenação simples",
         "notSupportedForScoreMultiplier": "Não suportado nos multiplicadores de pontuação",
+        "notSupportedForKey": "Não suportado nas chaves de classificação",
         "removeScoreRule": "Remover regra de pontuação"
       },
       "conditionsLabel": "Condições (Quando a regra vai agir?)",
@@ -1347,6 +1484,7 @@
         "move": "Mover",
         "externalProgram": "Acionar Programa Script Externo",
         "exportToInstance": "Migrar (Exportar a outra instância)",
+        "skipSmallFiles": "Ignorar arquivos pequenos",
         "transferToInstance": "Transferir para instância",
         "deleteRunsAlone": "Excluir roda sozinho. Remova as outras ações primeiro.",
         "transferWaitsForDefaults": "Carregando os valores de Configurações > Transferências…",
@@ -1443,6 +1581,12 @@
         "errors": {
           "mustBeAbsolute": "Precisa ser um caminho absoluto, por exemplo /data/archive ou D:\\Archive."
         }
+      },
+      "skipSmallFiles": {
+        "maxSize": "Tamanho máximo do arquivo",
+        "description": "Arquivos abaixo deste tamanho são definidos como \"Não baixar\". Eles permanecem na lista de arquivos, arquivos já baixados não são excluídos, e um torrent cujos arquivos estão todos abaixo deste tamanho não é alterado.",
+        "missingFilesNote": "Arquivos ignorados contam como ausentes para a condição \"Arquivos ausentes\", e um torrent exportado os baixa por completo na instância de destino.",
+        "unsupported": "O qBittorrent desta instância não oferece suporte a prioridades de arquivos; é necessário Web API 2.2.0 ou superior."
       },
       "templateHelp": {
         "absolutePath": "Deve ser um caminho absoluto. Os valores vão dentro dele, por exemplo",
@@ -1636,6 +1780,8 @@
           "externalProgram": "Programa externo",
           "noMatches": "Nenhuma correspondência",
           "exportedToInstance": "Exportar",
+          "skippedSmallFiles": "Ignorar arquivos pequenos",
+          "skipSmallFilesFailed": "Falha ao ignorar arquivos pequenos",
           "transferredToInstance": "Transferir para instância",
           "ruleSkipped": "Regra não executada",
           "deleteWaiting": "Aguardando exclusão"
@@ -1658,6 +1804,10 @@
           "impacted": "{{count}} sofreu impacto",
           "impacted_other": "{{count}} sofreram impacto",
           "completed": "Simulação Pronta",
+          "skippedSmallFiles_one": "{{count}} torrent teria arquivos definidos como não baixar ({{files}} arquivos)",
+          "skippedSmallFilesAllBelow_one": "{{count}} torrent não alterado, todos os arquivos estão abaixo do tamanho",
+          "skippedSmallFiles_other": "{{count}} torrents teriam arquivos definidos como não baixar ({{files}} arquivos)",
+          "skippedSmallFilesAllBelow_other": "{{count}} torrents não alterados, todos os arquivos estão abaixo do tamanho",
           "deleteWaiting_one": "{{count}} torrent aguardaria a exclusão",
           "deleteWaiting_other": "{{count}} torrents aguardariam a exclusão"
         }
@@ -1686,6 +1836,7 @@
         "pathSourceUnsupportedWindows": "Voltamos a opção de Verificação de HD para (Pegar pelo próprio qB). Windows é incompatível.",
         "qbitPathSourceUnsupported": "Esta instância não informa o espaço livre de um caminho. Alterado para a origem padrão.",
         "addScoreRule": "Adicione as regras da sua prioridade.",
+        "addRankingKey": "Adicione pelo menos uma chave de classificação para a ordenação por chaves",
         "fieldMultiplierInvalid": "O multiplicador de campo deve ser um número válido.",
         "conditionalScoreInvalid": "A pontuação condicional deve ser um número válido.",
         "setSpeedLimit": "Coloque velocidades válidas para o corte.",
@@ -1700,7 +1851,8 @@
         "groupIdInvalid": "Apague os espaços e use underlines nesse Id Customizado.",
         "selectGroupKey": "Requer chaves.",
         "groupExists": "O nome já está sendo usado por outro grupamento.",
-        "customGroupAdded": "Grupo personalizado adicionado"
+        "customGroupAdded": "Grupo personalizado adicionado",
+        "setSkipSmallFilesSize": "Informe um tamanho de pelo menos 1 MiB para \"Ignorar arquivos pequenos\""
       },
       "trackerMatchInclude": "Vai Pegar (Incluir)",
       "trackerMatchExclude": "Ignorará Totalmente (Excluir)",
@@ -2453,5 +2605,9 @@
       "magnet": "Ímã",
       "satellite": "Satélite"
     }
+  },
+  "passwordBanner": {
+    "title": "Problemas de Senha Detectados",
+    "description": "Algumas instâncias não conseguem descriptografar as senhas salvas, provavelmente devido a uma mudança de configuração. Verifique as instâncias afetadas abaixo para resolver isso."
   }
 }

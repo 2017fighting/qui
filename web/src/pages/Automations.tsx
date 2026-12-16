@@ -7,6 +7,7 @@ import { AUTOMATIONS_NAV_GROUPS, DEFAULT_AUTOMATIONS_TAB, type AutomationsTab } 
 import { getRouteApi } from "@tanstack/react-router"
 import { OrphanScanNavStatus, ReannounceNavStatus } from "@/components/automations/AutomationsNavStatus"
 import { WorkflowsNavStatus } from "@/components/automations/WorkflowsNavStatus"
+import { DeletePlanOverview } from "@/components/deleteplan/DeletePlanOverview"
 import { OrphanScanOverview } from "@/components/instances/preferences/OrphanScanOverview"
 import { OrphanScanSettingsDialog } from "@/components/instances/preferences/OrphanScanSettingsDialog"
 import { ReannounceOverview } from "@/components/instances/preferences/ReannounceOverview"
@@ -20,7 +21,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
-const NAV_STATUS: Record<AutomationsTab, ReactNode> = {
+const NAV_STATUS: Partial<Record<AutomationsTab, ReactNode>> = {
   workflows: <WorkflowsNavStatus />,
   reannounce: <ReannounceNavStatus />,
   "orphan-scan": <OrphanScanNavStatus />,
@@ -75,6 +76,7 @@ export function Automations({ activeTab, onTabChange }: AutomationsProps) {
             {tab === "workflows" && <WorkflowsOverview />}
             {tab === "reannounce" && <ReannounceOverview onConfigureInstance={setConfigureInstanceId} />}
             {tab === "orphan-scan" && <OrphanScanOverview onConfigureInstance={setConfigureOrphanScanId} />}
+            {tab === "delete-plan" && <DeletePlanOverview />}
           </>
         )}
       </SectionedPage>

@@ -48,23 +48,25 @@ const freeSpaceDeleteCooldown = 5 * time.Minute
 const logMsgRemoveTorrentWithFiles = "automations: removing torrent with files"
 
 var automationActionLabels = map[models.ActivityAction]string{
-	models.ActivityActionDeletedRatio:        "Deleted torrent (ratio rule)",
-	models.ActivityActionDeletedSeeding:      "Deleted torrent (seeding rule)",
-	models.ActivityActionDeletedUnregistered: "Deleted torrent (unregistered)",
-	models.ActivityActionDeletedCondition:    "Deleted torrent (rule)",
-	models.ActivityActionDeleteFailed:        "Delete failed",
-	models.ActivityActionLimitFailed:         "Speed/share limit failed",
-	models.ActivityActionTagsChanged:         "Tags updated",
-	models.ActivityActionCategoryChanged:     "Category updated",
-	models.ActivityActionSpeedLimitsChanged:  "Speed limits updated",
-	models.ActivityActionShareLimitsChanged:  "Share limits updated",
-	models.ActivityActionPaused:              "Paused torrents",
-	models.ActivityActionResumed:             "Resumed torrents",
-	models.ActivityActionRechecked:           "Rechecked torrents",
-	models.ActivityActionReannounced:         "Reannounced torrents",
-	models.ActivityActionMoved:               "Moved torrents",
-	models.ActivityActionExportedToInstance:  "Export to instance",
-	models.ActivityActionDryRunNoMatch:       "Dry-run: no matches",
+	models.ActivityActionDeletedRatio:         "Deleted torrent (ratio rule)",
+	models.ActivityActionDeletedSeeding:       "Deleted torrent (seeding rule)",
+	models.ActivityActionDeletedUnregistered:  "Deleted torrent (unregistered)",
+	models.ActivityActionDeletedCondition:     "Deleted torrent (rule)",
+	models.ActivityActionDeleteFailed:         "Delete failed",
+	models.ActivityActionLimitFailed:          "Speed/share limit failed",
+	models.ActivityActionTagsChanged:          "Tags updated",
+	models.ActivityActionCategoryChanged:      "Category updated",
+	models.ActivityActionSpeedLimitsChanged:   "Speed limits updated",
+	models.ActivityActionShareLimitsChanged:   "Share limits updated",
+	models.ActivityActionPaused:               "Paused torrents",
+	models.ActivityActionResumed:              "Resumed torrents",
+	models.ActivityActionRechecked:            "Rechecked torrents",
+	models.ActivityActionReannounced:          "Reannounced torrents",
+	models.ActivityActionMoved:                "Moved torrents",
+	models.ActivityActionExportedToInstance:   "Export to instance",
+	models.ActivityActionSkippedSmallFiles:    "Files set to do not download",
+	models.ActivityActionSkipSmallFilesFailed: "Skip small files failed",
+	models.ActivityActionDryRunNoMatch:        "Dry-run: no matches",
 
 	models.ActivityActionTransferredToInstance: "Transfer to instance",
 	models.ActivityActionDeleteWaiting:         "Waiting to delete",
@@ -1048,12 +1050,17 @@ func (s *Service) buildEvalContext(ctx context.Context, instanceID int, instance
 		}
 	}
 
-	if needs.SkippedFiles {
-		skipped, err := s.detectSkippedFiles(ctx, instanceID, torrents)
+	if needs.SkippedFiles || needs.TorrentFiles {
+		filesByHash, err := s.loadTorrentFiles(ctx, instanceID, torrents)
 		if err != nil {
-			log.Warn().Err(err).Int("instanceID", instanceID).Msg("automations: skipped files detection failed")
+			log.Warn().Err(err).Int("instanceID", instanceID).Msg("automations: failed to fetch torrent files")
 		} else {
-			evalCtx.HasSkippedFilesByHash = skipped
+			if needs.TorrentFiles {
+				evalCtx.TorrentFilesByHash = filesByHash
+			}
+			if needs.SkippedFiles {
+				evalCtx.HasSkippedFilesByHash = buildSkippedFilesResult(filesByHash)
+			}
 		}
 	}
 
@@ -1585,6 +1592,7 @@ var ActionRunOrder = []string{
 	"tag",
 	"category",
 	"move",
+	"skipSmallFiles",
 	"externalProgram",
 	"exportToInstance",
 	"delete",
@@ -3070,6 +3078,12 @@ func sortingConfigUsesField(config *models.SortingConfig, field ConditionField) 
 		return config.Field == field
 	}
 
+	if config.Type == models.SortingTypeKeys {
+		return slices.ContainsFunc(config.Keys, func(key models.KeyRule) bool {
+			return key.Enabled && key.Field == field
+		})
+	}
+
 	if config.Type != models.SortingTypeScore {
 		return false
 	}
@@ -3903,6 +3917,16 @@ func sortingConfigEqual(a, b *models.SortingConfig) bool {
 			return false
 		}
 		return scoreRulesEqual(a.ScoreRules, b.ScoreRules)
+	case models.SortingTypeKeys:
+		if a.Direction != b.Direction || len(a.Keys) != len(b.Keys) {
+			return false
+		}
+		for i := range a.Keys {
+			if a.Keys[i] != b.Keys[i] {
+				return false
+			}
+		}
+		return true
 	default:
 		return false
 	}

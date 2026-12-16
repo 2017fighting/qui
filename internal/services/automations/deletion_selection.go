@@ -12,6 +12,7 @@ import (
 	"time"
 
 	qbt "github.com/autobrr/go-qbittorrent"
+	"github.com/rs/zerolog/log"
 
 	"github.com/autobrr/qui/internal/models"
 	"github.com/autobrr/qui/internal/services/automations/verdict"
@@ -123,6 +124,7 @@ func (s *Service) selectDeletions(ctx context.Context, instanceID int, in deleti
 		failedRules: make(map[int]error),
 	}
 	evalCtx := in.evalCtx
+	prepareNestedPathExclusion(evalCtx, in.torrents)
 	if evalCtx.torrentsByHash == nil && slices.ContainsFunc(in.rules, deleteExpandsGroups) {
 		evalCtx.torrentsByHash = make(map[string]*qbt.Torrent, len(in.torrents))
 		for _, torrent := range in.torrents {
@@ -302,34 +304,11 @@ func (s *Service) expandDeleteTrigger(
 
 	switch deleteMode {
 	case DeleteModeWithFilesIncludeCrossSeeds:
-		var hardlinks *HardlinkIndex
-		if deleteAction.IncludeHardlinks {
-			hardlinks = in.evalCtx.hardlinkIndex
-		}
-		included := includedCrossSeeds[deleteAction.IncludeHardlinks]
-		expanded, ok := deleteCrossSeedGroup(trigger, in.evalCtx.torrentsByHash, in.crossSeeds, hardlinks,
-			included, cachedTorrentFilesFetcher(in.evalCtx.CrossSeedFilesByHash))
+		hashes, batchMode, logMsg, hardlinkCopies, ok := includeCrossSeedDeletion(instanceID, in, trigger, deleteAction, includedCrossSeeds)
 		if !ok {
 			return
 		}
-		for hash := range expanded.expandedSet {
-			if hash != trigger.Hash {
-				included[hash] = struct{}{}
-			}
-		}
-		logMsg := logMsgRemoveTorrentWithFiles
-		if len(expanded.expandedSet) > 1 {
-			logMsg = "automations: removing torrent with files (include cross-seeds - verified)"
-		}
-		if len(expanded.hardlinkCopySet) > 0 {
-			logMsg = "automations: removing torrent with files (include cross-seeds + hardlinks)"
-		}
-		hashes := slices.Sorted(maps.Keys(expanded.expandedSet))
-		if keepMsg, keep := groupKeepsFilesForOtherInstances(in.evalCtx, hashes); keep {
-			addAll(hashes, DeleteModeKeepFiles, keepMsg, expanded.hardlinkCopySet)
-			return
-		}
-		addAll(hashes, DeleteModeWithFiles, logMsg, expanded.hardlinkCopySet)
+		addAll(hashes, batchMode, logMsg, hardlinkCopies)
 	case DeleteModeWithFilesPreserveCrossSeeds:
 		batchMode, logMsg := preserveCrossSeedsDelete(trigger, in)
 		addAll([]string{trigger.Hash}, batchMode, logMsg, nil)
@@ -364,6 +343,47 @@ func (s *Service) expandDeleteTrigger(
 	}
 }
 
+func includeCrossSeedDeletion(
+	instanceID int,
+	in deletionSelectionInput,
+	trigger qbt.Torrent,
+	deleteAction *models.DeleteAction,
+	includedCrossSeeds map[bool]map[string]struct{},
+) (hashes []string, batchMode, logMsg string, hardlinkCopies map[string]struct{}, ok bool) {
+	if nestedPathExcluded(in.evalCtx, trigger.Hash) {
+		log.Warn().Int("instanceID", instanceID).Str("hash", trigger.Hash).
+			Msg("automations: skipping delete, nested content path could remove another torrent's files")
+		return nil, "", "", nil, false
+	}
+	var hardlinks *HardlinkIndex
+	if deleteAction.IncludeHardlinks {
+		hardlinks = in.evalCtx.hardlinkIndex
+	}
+	included := includedCrossSeeds[deleteAction.IncludeHardlinks]
+	expanded, ok := deleteCrossSeedGroup(trigger, in.evalCtx.torrentsByHash, in.crossSeeds, hardlinks,
+		included, cachedTorrentFilesFetcher(in.evalCtx.CrossSeedFilesByHash))
+	if !ok {
+		return nil, "", "", nil, false
+	}
+	for hash := range expanded.expandedSet {
+		if hash != trigger.Hash {
+			included[hash] = struct{}{}
+		}
+	}
+	logMsg = logMsgRemoveTorrentWithFiles
+	if len(expanded.expandedSet) > 1 {
+		logMsg = "automations: removing torrent with files (include cross-seeds - verified)"
+	}
+	if len(expanded.hardlinkCopySet) > 0 {
+		logMsg = "automations: removing torrent with files (include cross-seeds + hardlinks)"
+	}
+	hashes = slices.Sorted(maps.Keys(expanded.expandedSet))
+	if keepMsg, keep := groupKeepsFilesForOtherInstances(in.evalCtx, hashes); keep {
+		return hashes, DeleteModeKeepFiles, keepMsg, expanded.hardlinkCopySet, true
+	}
+	return hashes, DeleteModeWithFiles, logMsg, expanded.hardlinkCopySet, true
+}
+
 func groupKeepsFilesForOtherInstances(evalCtx *EvalContext, hashes []string) (logMsg string, keep bool) {
 	for _, hash := range hashes {
 		if logMsg, keep := otherInstanceKeepsFiles(evalCtx, hash); keep {
@@ -374,6 +394,9 @@ func groupKeepsFilesForOtherInstances(evalCtx *EvalContext, hashes []string) (lo
 }
 
 func preserveCrossSeedsDelete(trigger qbt.Torrent, in deletionSelectionInput) (batchMode, logMsg string) {
+	if nestedPathExcluded(in.evalCtx, trigger.Hash) {
+		return DeleteModeKeepFiles, "automations: removing torrent (nested content path - keeping files)"
+	}
 	if keepMsg, keep := otherInstanceKeepsFiles(in.evalCtx, trigger.Hash); keep {
 		return DeleteModeKeepFiles, keepMsg
 	}

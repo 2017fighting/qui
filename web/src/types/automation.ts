@@ -144,6 +144,12 @@ export interface ExportToInstanceAction {
   condition?: RuleCondition
 }
 
+export interface SkipSmallFilesAction {
+  enabled: boolean
+  maxSizeBytes: number
+  condition?: RuleCondition
+}
+
 export interface TransferToInstanceAction {
   enabled: boolean
   targetInstanceId: number
@@ -177,6 +183,7 @@ export interface ActionConditions {
   externalProgram?: ExternalProgramAction
   autoManagement?: AutoManagementAction
   exportToInstance?: ExportToInstanceAction
+  skipSmallFiles?: SkipSmallFilesAction
   transferToInstance?: TransferToInstanceAction
 }
 
@@ -200,6 +207,12 @@ export type ScoreRule =
   | { type: "field_multiplier"; fieldMultiplier: FieldMultiplierScoreRule }
   | { type: "conditional"; conditional: ConditionalScoreRule }
 
+export interface KeyRule {
+  field: ConditionField
+  enabled: boolean
+  direction: "ASC" | "DESC"
+}
+
 export type SortingConfig =
   | {
     schemaVersion: string
@@ -212,6 +225,12 @@ export type SortingConfig =
     type: "score"
     direction: SortDirection
     scoreRules: ScoreRule[]
+  }
+  | {
+    schemaVersion: string
+    type: "keys"
+    direction: SortDirection
+    keys: KeyRule[]
   }
 
 export interface AutomationRule {
@@ -330,6 +349,9 @@ export interface AutomationActivity {
     categories?: Record<string, number>
     limits?: Record<string, number>
     paths?: Record<string, number>
+    files?: number
+    bytes?: number
+    guarded?: number
     rules?: { id: number; name: string; global?: boolean; count: number }[]
     causes?: { stopped: number; trackerWorks: number }
     unregistered?: AutomationUnregisteredFacts
@@ -359,6 +381,10 @@ export interface AutomationActivityRunItem {
   downloadLimitKiB?: number
   ratioLimit?: number
   seedingMinutes?: number
+  skippedFiles?: string[]
+  skippedFileCount?: number
+  skippedBytes?: number
+  skippedAllBelow?: boolean
 }
 
 export interface AutomationActivityRun {

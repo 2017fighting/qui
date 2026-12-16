@@ -22,7 +22,7 @@ import {
   type WorkflowExport,
   type WorkflowImport
 } from "@/lib/workflow-utils"
-import type { ActionConditions, Automation, RuleCondition } from "@/types"
+import type { RuleCondition } from "@/types"
 import { QueryClient } from "@tanstack/react-query"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -30,22 +30,7 @@ const listAutomations = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/api", () => ({ api: { listAutomations } }))
 
-const conditions: ActionConditions = { schemaVersion: "1" }
-
-function makeAutomation(overrides: Partial<Automation> = {}): Automation {
-  return {
-    id: 1,
-    instanceId: 1,
-    name: "My workflow",
-    trackerPattern: "",
-    conditions,
-    enabled: true,
-    dryRun: false,
-    notify: true,
-    sortOrder: 0,
-    ...overrides,
-  }
-}
+import { automationConditions as conditions, makeAutomation } from "./workflowAutomation"
 
 describe("toExportFormat", () => {
   it("omits id, instanceId, sortOrder, enabled", () => {

@@ -7,6 +7,7 @@
     "workflows": "Workflows",
     "reannounce": "Reannounce",
     "orphanScan": "Orphan-Scan",
+    "deletePlan": "Löschplan",
     "activeWorkflows_one": "{{count}} an",
     "activeWorkflows_other": "{{count}} an",
     "instancesOn_one": "{{count}} an",

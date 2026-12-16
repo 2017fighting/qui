@@ -7,6 +7,7 @@
     "workflows": "Workflows",
     "reannounce": "Reanuncia",
     "orphanScan": "Exploració d'orfes",
+    "deletePlan": "Pla de supressió",
     "activeWorkflows_one": "{{count}} activat",
     "activeWorkflows_other": "{{count}} activats",
     "instancesOn_one": "{{count}} activada",

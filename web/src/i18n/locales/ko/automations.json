@@ -7,6 +7,7 @@
     "workflows": "워크플로",
     "reannounce": "재요청",
     "orphanScan": "고아 항목 스캔",
+    "deletePlan": "삭제 계획",
     "activeWorkflows_one": "{{count}}개 켜짐",
     "activeWorkflows_other": "{{count}}개 켜짐",
     "instancesOn_one": "{{count}}개 켜짐",

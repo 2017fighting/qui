@@ -28,6 +28,7 @@
       "source": "web/src/routes/_authenticated/automations.tsx",
       "search": {
         "tab": [
+          "delete-plan",
           "orphan-scan",
           "reannounce",
           "workflows"
@@ -35,8 +36,8 @@
       },
       "steps": [
         "Click \"Automations\" in the sidebar, or open /automations. The page opens on Workflows.",
-        "Click \"Workflows\", \"Reannounce\", or \"Orphan Scan\". The address gets ?tab=workflows, ?tab=reannounce, or ?tab=orphan-scan.",
-        "On Workflows, click the name of an instance to show its rules and its activity. An instance with no rule shows \"Add your first rule\"."
+        "Click \"Workflows\", \"Reannounce\", \"Orphan Scan\", or \"Delete Plan\". The address gets ?tab=workflows, ?tab=reannounce, ?tab=orphan-scan, or ?tab=delete-plan.",
+        "On Workflows, click the name of an instance to show its rules and its activity. An instance with no rule shows \"Add your first rule\" and \"Import\"."
       ]
     },
     "/_authenticated/backups": {
@@ -82,7 +83,6 @@
         "Click the name of an instance in the \"Instances\" table. qui opens its torrents at /instances/<id>.",
         "Click \"Add Torrent\", then \"Add to <instance>\". qui opens /instances/<id>?modal=add-torrent.",
         "Click \"Add Instance\". qui opens /settings?tab=instances&modal=add-instance.",
-        "Click \"Edit layout\" next to the search bar to enter Edit Mode, rearrange or hide cards, pick a column count or preset, and click \"Done\" to save the layout to the active Display profile.",
         "With no instance, the page says \"No instances configured\" and shows only \"Add Instance\"."
       ]
     },
@@ -214,7 +214,7 @@
       },
       "steps": [
         "Click \"Settings\" in the sidebar, or open /settings. The page opens on the section Application.",
-        "Click a section in the list of sections. Each has its own address: Application ?tab=application, Time & language ?tab=datetime, Display profiles ?tab=display-profiles, Statistics ?tab=statistics, Tracker customizations ?tab=trackers, Themes ?tab=themes, Instances ?tab=instances, Indexers ?tab=indexers, Search cache ?tab=search-cache, Integrations ?tab=integrations, Notifications ?tab=notifications, External programs ?tab=external-programs, Shares ?tab=shares, Transfers ?tab=transfers, Client proxy ?tab=client-api, API keys ?tab=api, MCP ?tab=mcp, Security ?tab=security, Logs ?tab=logs.",
+        "Click a section in the list of sections. Each has its own address: Application ?tab=application, Time & language ?tab=datetime, Display profiles ?tab=display-profiles, Statistics ?tab=statistics, Tracker customizations ?tab=trackers, Themes ?tab=themes, Instances ?tab=instances, Indexers ?tab=indexers, Search cache ?tab=search-cache, Integrations ?tab=integrations, Notifications ?tab=notifications, External programs ?tab=external-programs, Shares ?tab=shares, Client proxy ?tab=client-api, API keys ?tab=api, Security ?tab=security, Logs ?tab=logs.",
         "Open /settings?tab=instances&modal=add-instance. The dialog \"Add instance\" opens.",
         "Open /settings?tab=themes&modal=theme-menu. The dialog \"Choose menu themes\" opens, and qui removes modal from the address.",
         "On Instances, each instance has the switch \"Enabled\" and the buttons \"Edit\", \"Test connection\", and \"Delete\"."
@@ -271,7 +271,6 @@
         "With more than one instance, click an instance under \"Select Instance\". The dialog \"Add New Torrent\" opens with the magnet link filled in.",
         "Add &instance=<id> to the address to skip the choice of instance.",
         "Click \"Cancel\" under \"Select Instance\". qui opens /dashboard.",
-        "Open /add?magnet=<magnet link> on an install with no instance. The card \"No active instance\" shows. Click \"Add an instance…\": the form \"Add Instance\" opens on this page. Save the instance: the dialog \"Add New Torrent\" opens with the magnet link filled in.",
         "Open /add with no magnet link, or with one that is not valid. qui opens /dashboard."
       ]
     },
@@ -330,16 +329,32 @@
       ],
       "steps": []
     },
+    "web/src/components/deleteplan/DeletePlanHistoryDialog.tsx#DeletePlanHistoryDialog": {
+      "routes": [
+        "/_authenticated/automations"
+      ],
+      "steps": [
+        "On the Delete Plan tab, click \"View\" on a run in the history of an instance.",
+        "The dialog shows that run's plan read-only: its state, its totals, the ranking keys it recorded, and the groups it planned and left out."
+      ]
+    },
+    "web/src/components/deleteplan/DeletePlanWizardDialog.tsx#DeletePlanWizardDialog": {
+      "routes": [
+        "/_authenticated/automations"
+      ],
+      "steps": [
+        "On the Delete Plan tab, click \"New Plan\" on an instance. Pick the instance and a target size with its unit, then click \"Build Plan\".",
+        "While the plan builds, the dialog waits until the instance's torrent list is no longer than two minutes old.",
+        "Review the plan: the totals, the ranking keys, the planned groups, and the groups left out with their reason. Click \"Refill\" when the plan is below the target.",
+        "Click \"Confirm and Delete\" to start the deletion, or close the dialog. The plan removes nothing until you confirm."
+      ]
+    },
     "web/src/components/display-profiles/DisplayProfileSheet.tsx#DisplayProfileSheet": {
       "routes": [
         "/_authenticated/instances/",
         "/_authenticated/instances/$instanceId"
       ],
-      "steps": [
-        "In a phone-width viewport, open /instances/<id>, tap the sort button above the torrent cards (\"Sort: Recently Added\"), then tap \"Display profile\" at the top of the menu. A sheet titled \"Display profile\" opens from the bottom.",
-        "Tap a profile to use it in this browser. The sheet closes.",
-        "Or tap \"New profile from this setup…\" to open the dialog \"New profile\", or \"Manage profiles…\" to open /settings?tab=display-profiles. The X in the corner closes the sheet."
-      ]
+      "steps": []
     },
     "web/src/components/display-profiles/NewDisplayProfileDialog.tsx#NewDisplayProfileDialog": {
       "routes": [
@@ -359,24 +374,13 @@
       "routes": [
         "/_authenticated/automations"
       ],
-      "steps": [
-        "Open Automations",
-        "Click the name of an instance in the Workflows card",
-        "Open the menu of a workflow and click Move to Global",
-        "Click Move to Global and read the workflows with the same name on other instances",
-        "Click Close. The workflow is in the Global row, turned off"
-      ]
+      "steps": []
     },
     "web/src/components/instances/preferences/GlobalRuleDialogs.tsx#RunGlobalWorkflowNowDialog": {
       "routes": [
         "/_authenticated/automations"
       ],
-      "steps": [
-        "Open Automations",
-        "Open the Global row at the top of the Workflows card",
-        "Open the menu of a Global workflow and click Run now",
-        "Click Run now and read one line per instance"
-      ]
+      "steps": []
     },
     "web/src/components/instances/preferences/InstancePreferencesDialog.tsx#InstancePreferencesDialog": {
       "routes": [
@@ -404,11 +408,7 @@
       "routes": [
         "/_authenticated/automations"
       ],
-      "steps": [
-        "Open /automations?tab=workflows and click the name of an instance.",
-        "On an enabled delete rule with the condition \"Unregistered is true\" whose torrents wait, click the \"N waiting\" badge in the row of the rule.",
-        "The dialog lists each waiting torrent with its tracker, the message of the tracker, Unregistered since, and when the rule deletes it. Close it with the X or Escape."
-      ]
+      "steps": []
     },
     "web/src/components/instances/preferences/ReannounceSettingsDialog.tsx#ReannounceSettingsDialog": {
       "routes": [
@@ -420,38 +420,19 @@
       "routes": [
         "/_authenticated/automations"
       ],
-      "steps": [
-        "Open Automations",
-        "Click the name of an instance in the Workflows card",
-        "Click Add rule, or the pencil of a workflow",
-        "For a Global workflow: open the Global row and click Add Global workflow or the pencil of a Global workflow",
-        "In a Global workflow, pick the instance under On for Preview, Dry run and suggestions, and read the instances where it will not run",
-        "Click Create or Save"
-      ]
+      "steps": []
     },
     "web/src/components/instances/preferences/WorkflowExportDialog.tsx#WorkflowExportDialog": {
       "routes": [
         "/_authenticated/automations"
       ],
-      "steps": [
-        "Open Automations",
-        "Click Export in the header of the Workflows card",
-        "Untick Global or the instances to leave out",
-        "Click Download"
-      ]
+      "steps": []
     },
     "web/src/components/instances/preferences/WorkflowImportDialog.tsx#WorkflowImportDialog": {
       "routes": [
         "/_authenticated/automations"
       ],
-      "steps": [
-        "Open Automations",
-        "Click Import in the header of the Workflows card",
-        "Choose one or more workflow JSON files, or paste a workflow, a list of workflows or an exported file",
-        "For a workflow or a list of workflows, pick Global or an instance under Import into",
-        "For an exported file, pick the target of each part, the Global part included, under Where each part goes",
-        "Click Import and read one line per workflow"
-      ]
+      "steps": []
     },
     "web/src/components/instances/preferences/WorkflowJsonEditDialog.tsx#WorkflowJsonEditDialog": {
       "routes": [
@@ -463,13 +444,7 @@
       "routes": [
         "/_authenticated/automations"
       ],
-      "steps": [
-        "Open Automations",
-        "Open the Global row at the top of the Workflows card",
-        "Turn on a Global workflow that deletes, tags or sets a category",
-        "Pick the instance to preview under On",
-        "Click Enable Rule"
-      ]
+      "steps": []
     },
     "web/src/components/kit/ConfirmDialog.tsx#ConfirmDialog": {
       "routes": [
@@ -493,11 +468,7 @@
         "/_authenticated/settings",
         "/add"
       ],
-      "steps": [
-        "Open /settings?tab=external-programs and click \"Add program\". The editor \"Add external program\" opens: a dialog on a computer, a sheet from the bottom of the screen at phone width. \"Block a hash\" on /cross-seed?tab=blocklist opens the same editor.",
-        "Fill in \"Name\" and \"Program path\", then click \"Add program\". The editor closes, a toast says \"External program created successfully\", and the program shows in the list.",
-        "\"Cancel\" or the X in the corner closes the editor and saves nothing."
-      ]
+      "steps": []
     },
     "web/src/components/kit/ResponsiveDialog.tsx#PhonePanel": {
       "routes": [
@@ -540,137 +511,76 @@
         "/_authenticated",
         "__root__"
       ],
-      "steps": [
-        "On any signed-in page, for example /dashboard, press the keys Up, Up, Down, Down, Left, Right, Left, Right, B, A. The page fades to black for about 1.5 seconds. Then qui turns green on black, and the dialog \"Rabbit Run\" opens.",
-        "Or click the logo beside \"qui\" at the top of the sidebar seven times in a row. With the sidebar collapsed to icons or hidden, click the logo at the left of the top bar instead. In a window as narrow as a phone, tap \"Settings\" in the bar at the bottom, then tap the version line at the bottom of the menu seven times in a row.",
-        "Press Space or the Up key, or tap the field, to start the run and to jump over each turtle and snail. \"Score\" counts up while the rabbit runs.",
-        "Let the rabbit run into one. \"Game over\" shows, and \"Best\" keeps the highest score. Press Space again to start a new run, or Escape to close the dialog.",
-        "Close the dialog. Click the palette button at the top right and pick a theme or a mode. In a window as narrow as a phone, tap \"Settings\" in the bar at the bottom, then \"Appearance\", and pick there. The green look ends and qui shows the pick, with no reload. A reload ends the green look too.",
-        "After the dialog has opened once, open /settings?tab=themes. The theme \"Phosphor\" is in the group \"Licensed\", and \"Choose menu themes\" and the theme menu list it too. With a license, click it to keep the green look through a reload. Without one, it shows a lock. Before the dialog has opened once, no list shows the theme."
-      ]
+      "steps": []
     },
     "web/src/components/layout/MobileAppearanceDialog.tsx#MobileAppearanceDialog": {
       "routes": [
         "/_authenticated",
         "__root__"
       ],
-      "steps": [
-        "In a phone-width viewport, tap \"More\" in the bottom bar, then tap \"Appearance\". The dialog \"Appearance\" opens.",
-        "Tap \"Light\", \"Dark\", or \"System\" under \"Mode\". The page changes at once and the dialog closes.",
-        "Open the dialog again and tap \"Normal\", \"Compact\", or \"Ultra\" under \"View Mode\". The torrent cards of /instances/<id> change size and the dialog stays open.",
-        "Tap a theme under \"Theme\". The page takes the theme and the dialog closes. A theme with \"Needs a license\" cannot be tapped. \"Choose menu themes\" and \"Unlock themes\" open /settings?tab=themes."
-      ]
+      "steps": []
     },
     "web/src/components/problem-reports/ProblemReportDialog.tsx#ProblemReportComposerDialog": {
       "routes": [
         "/_authenticated",
         "__root__"
       ],
-      "steps": [
-        "Start qui with problemReports in experimentalFeatures, for example QUI__EXPERIMENTAL_FEATURES=problemReports.",
-        "Click the Report a problem icon in the sidebar footer. With the sidebar collapsed, pick Report a problem in the More actions menu at its foot. On a phone, pick it in the Settings menu of the bottom bar. Or press Ctrl+K and pick Report a problem.",
-        "Type what went wrong in \"Your report\" and press Send. The dialog closes and a toast says \"Report sent\".",
-        "Open the dialog again and click Sent reports. Each report shows its status, such as Received or Became issue #N."
-      ]
+      "steps": []
     },
     "web/src/components/problem-reports/ProblemReportDialog.tsx#SentReportsOnlyDialog": {
       "routes": [
         "/_authenticated",
         "__root__"
       ],
-      "steps": [
-        "Turn Problem reports off in Settings after sending a report, then click \"Sent reports\" in Settings. The dialog opens showing previously sent reports without a compose form."
-      ]
+      "steps": []
     },
     "web/src/components/rss/FeedAddDialogs.tsx#AddFeedDialog": {
       "routes": [
         "/_authenticated/rss"
       ],
-      "steps": [
-        "Open /rss and click \"Add Feed\". The dialog \"Add RSS Feed\" opens.",
-        "Type the address of the feed in \"Feed URL\". To put the feed in a folder, pick the folder under \"Folder (optional)\".",
-        "Click \"Add Feed\". The dialog closes, a toast says \"Feed added successfully\", and the feed is in the list under \"Feeds\". \"Cancel\" closes the dialog and adds nothing."
-      ]
+      "steps": []
     },
     "web/src/components/rss/FeedAddDialogs.tsx#AddFolderDialog": {
       "routes": [
         "/_authenticated/rss"
       ],
-      "steps": [
-        "Open /rss and click \"Add Folder\". The dialog \"Add Folder\" opens.",
-        "Type a name in \"Folder Path\". A backslash makes a nested folder, for example \"Linux\\Distros\".",
-        "Click \"Create Folder\". The dialog closes and the folder is in the list under \"Feeds\" with \"0 feeds\". \"Cancel\" closes the dialog and adds nothing."
-      ]
+      "steps": []
     },
     "web/src/components/rss/FeedEditDialog.tsx#FeedEditDialog": {
       "routes": [
         "/_authenticated/rss"
       ],
-      "steps": [
-        "Open /rss, click \"More actions\" (the three dots) in the row of a feed, and click \"Rename\". The dialog \"Rename Feed\" opens with the current name selected.",
-        "Type a new name and click \"Rename\". The dialog closes and the row shows the new name. \"Rename\" stays off until the name changes.",
-        "Or click \"Edit URL…\" in the same menu. The dialog \"Edit Feed URL\" opens with the current address.",
-        "Type a new address and click \"Save\". The dialog closes. \"Save\" stays off until the address changes, and \"Cancel\" closes either dialog and changes nothing."
-      ]
+      "steps": []
     },
     "web/src/components/rss/RuleDialogs.tsx#AddRuleDialog": {
       "routes": [
         "/_authenticated/rss"
       ],
-      "steps": [
-        "Open /rss?tab=rules and click \"Add Rule\". The dialog \"Add Auto-Download Rule\" opens.",
-        "Type a name in \"Rule Name\" and the words to match in \"Must Contain\". \"Must Not Contain\" takes the words that exclude a release, and \"Use Regex\" reads both fields as regular expressions.",
-        "Tick the feeds under \"Affected Feeds\". A rule with no feed never matches.",
-        "Click \"Preview matches\". A sheet lists the articles that the rule in the form matches now, by feed, before the rule is saved.",
-        "To set where the torrents go, fill \"Save Path\", \"Category\", and \"Tags\". \"Advanced\" opens the episode filter, the content layout, and \"Add Stopped\".",
-        "Click \"Create Rule\". The dialog closes and the rule is in the list with a summary of its terms and feeds. \"Cancel\" closes the dialog and adds nothing."
-      ]
+      "steps": []
     },
     "web/src/components/rss/RuleDialogs.tsx#EditRuleDialog": {
       "routes": [
         "/_authenticated/rss"
       ],
-      "steps": [
-        "Open /rss?tab=rules and click \"Edit rule\" (the pencil) in the row of a rule. The dialog \"Edit Rule: <name>\" opens with the values of the rule.",
-        "Change \"Must Contain\", \"Must Not Contain\", \"Affected Feeds\", or a field under \"Advanced\".",
-        "Click \"Preview matches\". A sheet lists the articles that the changed rule matches, before the change is saved.",
-        "Click \"Save Changes\". The dialog closes and the summary in the row follows the change. \"Cancel\" closes the dialog and keeps the rule."
-      ]
+      "steps": []
     },
     "web/src/components/rss/RulePreviewSheet.tsx#RulePreviewSheet": {
       "routes": [
         "/_authenticated/rss"
       ],
-      "steps": [
-        "Open /rss?tab=rules and click \"Preview matches\" (the eye) in the row of a rule. The panel \"Matching Articles\" opens.",
-        "Read the articles that the rule matches now, grouped by feed with a count for each feed.",
-        "Click \"Close\" or press Escape. The preview adds no torrent."
-      ]
+      "steps": []
     },
     "web/src/components/run-history/RunDialog.tsx#RunDialog": {
       "routes": [
         "/_authenticated/cross-seed"
       ],
-      "steps": [
-        "Open /cross-seed?tab=rss and click \"Recent RSS runs\". The list of runs opens, newest first.",
-        "Click a run. The dialog opens on \"All\": the results that were not skipped, then one line \"N skipped\" with a button for each skip reason.",
-        "Click \"N skipped\" to show the Skipped results, or click a reason to show only that reason.",
-        "Type in \"Search releases and torrents\". After a pause the results and the counts of the filter show only the matches.",
-        "Click a result to show its details. Click \"Show more\" to load 100 more results.",
-        "Close the dialog with the close button or Escape.",
-        "Click \"Run now\" in the RSS card. A \"Running\" row appears at the top of the list at once, and its counts grow while the run goes.",
-        "Open the running run. Its counts grow in place, and a bar under the filter says \"N new results · Show\". Click \"Show\" to load the list again from the top."
-      ]
+      "steps": []
     },
     "web/src/components/search/ChecklistPicker.tsx#ChecklistPicker": {
       "routes": [
         "/_authenticated/search"
       ],
-      "steps": [
-        "In a phone-width viewport, open /search and tap \"Indexers\" next to \"Advanced\". A sheet titled \"Indexers to search\" lists each indexer with a checkbox.",
-        "Tick or untick indexers, or tap \"All\" or \"None\" in the header, then tap \"Done\" or swipe the sheet down.",
-        "After a search, a filter button above the results, such as \"Source\" or \"Group\", opens the same sheet with the values of that column. Tick a value and tap \"Done\": the results show only the matching rows, and the button shows the number of ticked values."
-      ]
+      "steps": []
     },
     "web/src/components/settings/ApiKeysManager.tsx#ApiKeyDialog": {
       "routes": [
@@ -682,10 +592,7 @@
       "routes": [
         "/_authenticated/settings"
       ],
-      "steps": [
-        "In a phone-width viewport, open /settings?tab=api, tap \"Create API Key\", then tap \"Pick a template\" under \"Template\". A sheet titled \"Pick a template\" lists each template with a short description.",
-        "Tap a template, for example \"dashbrr\". The sheet closes, the button shows the name of the template with its description below it, and the Permissions of the template are ticked. Swipe the sheet down to close it without a pick."
-      ]
+      "steps": []
     },
     "web/src/components/settings/InstallUpdateButton.tsx#InstallUpdateButton": {
       "routes": [
@@ -774,12 +681,7 @@
         "/_authenticated/instances/$instanceId",
         "__root__"
       ],
-      "steps": [
-        "Open /instances/<id>, right-click a torrent row, point at \"Limits\", and click \"Set Share Limits…\". The dialog \"Set Share Limits for 1 torrent(s)\" opens. With several rows ticked, the title counts them.",
-        "For \"Ratio limit\", \"Seeding time limit\", and \"Inactive seeding limit\", pick \"Use global\", \"Unlimited\", or \"Custom\". \"Custom\" shows a field for the value. \"Set all to Global\" sets the three fields to \"Use global\".",
-        "Click \"Apply to 1 torrent\". The dialog closes at once and a toast says \"Set share limits for 1 torrent\". \"Cancel\" closes the dialog and changes nothing.",
-        "On a phone (390 px wide), long-press a torrent card, tap \"More\" in the bottom bar, tap \"Limits & Location\", then tap \"Set Share Limits…\". The panel rises from the bottom after the actions panel closes, and a swipe down closes it."
-      ]
+      "steps": []
     },
     "web/src/components/torrents/SpeedLimitsDialog.tsx#SpeedLimitsDialog": {
       "routes": [
@@ -788,12 +690,7 @@
         "/_authenticated/instances/$instanceId",
         "__root__"
       ],
-      "steps": [
-        "Open /instances/<id>, right-click a torrent row, point at \"Limits\", and click \"Set Speed Limits…\". The dialog \"Set Speed Limits for 1 torrent(s)\" opens.",
-        "Turn on \"Set upload limit (KB/s)\" or \"Set download limit (KB/s)\" and type the limit. A switch that is off leaves that direction on the global limit.",
-        "Click \"Apply to 1 torrent\". The dialog closes at once and toasts say \"Set upload limit for 1 torrent\" and \"Set download limit for 1 torrent\". \"Cancel\" closes the dialog and changes nothing.",
-        "On a phone (390 px wide), long-press a torrent card, tap \"More\" in the bottom bar, tap \"Limits & Location\", then tap \"Set Speed Limits…\". The panel rises from the bottom after the actions panel closes, and a swipe down closes it."
-      ]
+      "steps": []
     },
     "web/src/components/torrents/TagCategoryManagement.tsx#CreateCategoryDialog": {
       "routes": [
@@ -821,10 +718,7 @@
         "/_authenticated/instances/",
         "/_authenticated/instances/$instanceId"
       ],
-      "steps": [
-        "Open /instances/<id>, expand Categories or Tags in the filter sidebar when every category or tag has at least one torrent, and click \"Remove empty categories\" or \"Remove unused tags\".",
-        "The dialog explains that there are no empty categories or unused tags to remove, with only a Cancel button. On a phone it rises from the bottom as a quick drawer."
-      ]
+      "steps": []
     },
     "web/src/components/torrents/TorrentCreationTasksDialog.tsx#TorrentCreationTasksDialog": {
       "routes": [
@@ -833,11 +727,7 @@
         "/_authenticated/instances/$instanceId",
         "__root__"
       ],
-      "steps": [
-        "Open /instances/<id> and click the Torrent creation tasks icon in the header (or open /instances and pick an instance from the Tasks menu). The Tasks dialog opens with a close button.",
-        "When no tasks exist, click the empty tile to close Tasks and open Create Torrent. When tasks exist, download a finished .torrent file or delete a task.",
-        "On a phone (390 px wide), open Tasks from the mobile menu. It rises from the bottom as a quick drawer with a close button and swipes down to close."
-      ]
+      "steps": []
     },
     "web/src/components/torrents/TorrentCreatorDialog.tsx#TorrentCreatorDialog": {
       "routes": [
@@ -946,24 +836,14 @@
         "/_authenticated/instances/",
         "/_authenticated/instances/$instanceId"
       ],
-      "steps": [
-        "In a phone-width viewport, long-press a torrent card to enter selection mode, then tap \"More\" in the bottom bar. On a phone the actions rise from the bottom; on a tablet 744 px wide or wider they open as a dialog.",
-        "Tap a group row to drill into its actions, tap a pin icon to pin or unpin up to 3 actions to the bottom tray, or tap a pinned action or \"Delete\" directly. The actions close first, then the panel of the action opens, such as the Delete question.",
-        "Swipe the panel down or tap the close button to close it."
-      ]
+      "steps": []
     },
     "web/src/components/transfers/TransferBatchDialog.tsx#TransferBatchDialog": {
       "routes": [
         "/_authenticated",
         "__root__"
       ],
-      "steps": [
-        "Open an instance with at least two torrents.",
-        "Tick two or more torrents in the torrent list.",
-        "Right-click a ticked torrent and click Transfer to instance…. On a phone, tap More in the bar at the bottom, then Transfer to instance….",
-        "Pick the target instance and read the summary.",
-        "Click Start Transfer to start the batch, or Close to leave."
-      ]
+      "steps": []
     },
     "web/src/components/transfers/TransferDetailsDialog.tsx#TransferDetailsDialog": {
       "routes": [
@@ -1015,11 +895,7 @@
         "/_authenticated/settings",
         "__root__"
       ],
-      "steps": [
-        "Start a qui build whose version is older than the latest release, with update checks on. The sidebar shows \"Update to\" and the new version.",
-        "Click \"Update to\" in the sidebar, or open /settings?tab=application and click \"What's new\" in the Update status row. In a phone-width viewport, open the menu in the bottom bar and tap \"Update Available\". On a build whose version is the newest release, click the version at the bottom of the sidebar, or collapse the sidebar to icons, open its \"…\" menu, and click \"What's new\".",
-        "The dialog shows the Highlights of the release. Click \"New features\" or \"Bug fixes\" under \"All changes\" to see the changes by area, click \"Full release notes\" to open the release on GitHub, or click \"Install update\"."
-      ]
+      "steps": []
     },
     "web/src/layouts/AppLayout.tsx#AppLayoutContent": {
       "routes": [

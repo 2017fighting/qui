@@ -7,6 +7,7 @@
     "workflows": "Workflow",
     "reannounce": "Riannuncia",
     "orphanScan": "Scansione orfani",
+    "deletePlan": "Piano di eliminazione",
     "activeWorkflows_one": "{{count}} attivo",
     "activeWorkflows_other": "{{count}} attivi",
     "instancesOn_one": "{{count}} attiva",
